@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://REPLACE_WITH_YOUR_GUEST_APP_DOMAIN/sitemap.xml

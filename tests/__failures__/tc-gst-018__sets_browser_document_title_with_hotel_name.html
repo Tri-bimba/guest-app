@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Failure Snapshot: TC-GST-018: Sets browser document title with hotel name</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; padding: 20px; line-height: 1.5; color: #1e293b; }
+    .error-box { background: #fee2e2; border: 1px solid #ef4444; color: #991b1b; padding: 12px; border-radius: 6px; margin-bottom: 20px; font-family: monospace; white-space: pre-wrap; font-size: 13px; }
+    .dom-box { border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; background: #f8fafc; }
+  </style>
+</head>
+<body>
+  <h1>Failure Snapshot: TC-GST-018: Sets browser document title with hotel name</h1>
+  <p><strong>Timestamp:</strong> 2026-09-19T17:01:56.531Z</p>
+  <div class="error-box"><strong>Error Output:</strong>
+expect(received).toContain(expected) // indexOf
+
+Expected substring: "Sunset Bistro"
+Received string:    "Hotel Menu | Guest Menu"
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<title>[39m
+      [0mHotel Menu | Guest Menu[0m
+    [36m</title>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mstyle[39m=[32m"min-height: 100vh; background: rgb(248, 250, 252); padding: 18px 16px 40px; font-family: Inter, sans-serif; color: rgb(15, 23, 42);"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mstyle[39m=[32m"max-width: 480px; margin: 0px auto;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mstyle[39m=[32m"background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%); color: rgb(255, 255, 255); border-radius: 22px; padding: 20px 20px 24px; box-shadow: 0 10px 28px rgba(0,0,0,0.2);"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mstyle[39m=[32m"display: inline-block; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.25); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;"[39m
+              [36m>[39m
+                [0mDigital Menu[0m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<h1[39m
+              [33mstyle[39m=[32m"margin: 0px 0px 8px; font-size: 28px; font-weight: 800;"[39m
+            [36m>[39m
+              [0mHotel Menu[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mstyle[39m=[32m"margin: 0px; color: rgba(255, 255, 255, 0.92); font-size: 14px; line-height: 1.5;"[39m
+            [36m>[39m
+              [0mFresh, premium dishes with AR previews.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mstyle[39m=[32m"position: sticky; top: 0px; z-index: 30; background: rgba(248, 250, 252, 0.92); padding-top: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle, #f1f5f9); margin-bottom: 12px;"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"position: relative; margin-bottom: 10px;"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 14px; color: rgb(148, 163, 184); pointer-events: none;"[39m
+              [36m>[39m
+                [0m🔍[0m
+              [36m</span>[39m
+              [36m<input[39m
+                [33maria-label[39m=[32m"Search dishes, ingredients, or tags"[39m
+                [33mplaceholder[39m=[32m"Search dishes, ingredients, or tags..."[39m
+                [33mstyle[39m=[32m"width: 100%; padding: 10px 14px 10px 38px; border-radius: 12px; border: 1px solid var(--border); background: rgb(255, 255, 255); font-size: 13px; color: var(--text); box-sizing: border-box; outline: none; box-shadow: 0 1px 2px rgba(0,0,0,0.03); transition: border-color 0.15s ease, box-shadow 0.15s ease;"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none;"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Filter dishes by All"[39m
+                [33maria-pressed[39m=[32m"true"[39m
+                [33mstyle[39m=[32m"background: rgb(15, 23, 42); color: rgb(255, 255, 255); border: 1px solid rgb(15, 23, 42); padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; box-shadow: 0 2px 6px rgba(15,23,42,0.15); transition: all 0.15s ease;"[39m
+              [36m>[39m
+                [0mAll[0m
+              [36m</button>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Filter dishes by Starters"[39m
+                [33maria-pressed[39m=[32m"false"[39m
+                [33mstyle[39m=[32m"background: rgb(255, 255, 255); color: rgb(71, 85, 105); border: 1px solid var(--border); padding: 6px 14px; border-radius: 999px; font-weight: 500; font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition: all 0.15s ease;"[39m
+              [36m>[39m
+                [0mStarters[0m
+              [36m</button>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Filter dishes by Main"[39m
+                [33maria-pressed[39m=[32m"false"[39m
+                [33mstyle[39m=[32m"background: rgb(255, 255, 255); color: rgb(71, 85, 105); border: 1px solid var(--border); padding: 6px 14px; border-radius: 999px; font-weight: 500; font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition: all 0.15s ease;"[39m
+              [36m>[39m
+                [0mMain[0m
+              [36m</button>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Filter dishes by Desserts"[39m
+                [33maria-pressed[39m=[32m"false"[39m
+                [33mstyle[39m=[32m"background: rgb(255, 255, 255); color: rgb(71, 85, 105); border: 1px solid var(--border); padding: 6px 14px; border-radius: 999px; font-weight: 500; font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition: all 0.15s ease;"[39m
+              [36m>[39m
+                [0mDesserts[0m
+              [36m</button>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Filter dishes by Veg"[39m
+                [33maria-pressed[39m=[32m"false"[39m
+                [33mstyle[39m=[32m"background: rgb(255, 255, 255); color: rgb(71, 85, 105); border: 1px solid var(--border); padding: 6px 14px; border-radius: 999px; font-weight: 500; font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition: all 0.15s ease;"[39m
+              [36m>[39m
+                [0mVeg[0m
+              [36m</button>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-top: 8px; padding-bottom: 2px; scrollbar-width: none;"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"font-size: 11px; font-weight: 600; color: rgb(100, 116, 139); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; flex-shrink: 0;"[39m
+              [36m>[39m
+                [0mDiet:[0m
+              [36m</span>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Filter by Gluten-Free"...
+Error</div>
+  <h2>Rendered DOM at Failure:</h2>
+  <div class="dom-box">
+    
+  </div>
+</body>
+</html>

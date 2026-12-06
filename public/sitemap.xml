@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!--
+    Static sitemap — covers only the root URL.
+    Dynamic per-hotel menu URLs (e.g. /menu/<tableId>) require server-side
+    generation to enumerate all active hotels. That is deferred to when SSR
+    or an API-driven sitemap builder is added.
+
+    Replace REPLACE_WITH_YOUR_GUEST_APP_DOMAIN with your real domain.
+  -->
+  <url>
+    <loc>https://REPLACE_WITH_YOUR_GUEST_APP_DOMAIN/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+</urlset>
