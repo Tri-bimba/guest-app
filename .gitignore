@@ -19,6 +19,9 @@ pnpm-debug.log*
 
 # Testing and coverage
 coverage/
+test-results/
+tests/__failures__/
+/*_results.json
 .nyc_output/
 
 # Cache
