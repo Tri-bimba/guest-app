@@ -1,4 +1,5 @@
 import React from 'react';
+import { logError } from '../lib/posthog';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -12,6 +13,7 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('[guest-app ErrorBoundary]:', error, errorInfo);
+    logError(error, { source: 'error_boundary', path: window.location.pathname, componentStack: errorInfo?.componentStack?.slice(0, 2000) });
   }
 
   componentDidUpdate(prevProps) {

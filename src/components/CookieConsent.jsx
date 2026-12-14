@@ -4,15 +4,16 @@ import React from 'react';
  * CookieConsent
  *
  * Displays a bottom banner on first visit informing guests that this menu
- * records anonymous analytics (site visits and AR view events).
+ * records anonymous analytics (menu visits, dish views and AR views) with
+ * Spreelytics.
  *
  * Consent is stored in localStorage under the key `cookie_consent`:
- *   "accepted"  — user accepted; analytics run normally
- *   "declined"  — user declined; analytics inserts are suppressed
+ *   "accepted"  — user accepted; Spreelytics may set its first-party cookie
+ *   "declined"  — user declined; Spreelytics is not loaded, nothing is sent
  *   (absent)    — banner has not been shown yet
  *
  * lib/analytics.js reads this value before every analytics event
- * (analyticsAllowed) and App passes clearVisitorIds as onDecline.
+ * (analyticsAllowed); App passes onConsentAccepted / clearVisitorIds.
  */
 export default function CookieConsent({ onAccept, onDecline }) {
   const [visible, setVisible] = React.useState(false);

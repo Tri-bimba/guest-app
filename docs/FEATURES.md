@@ -9,7 +9,7 @@ Use this page to find a feature, the files that implement it, and a plain-Englis
 | [Dish photo and video gallery](./features/dish-media-gallery.md) | Displays dish photos and videos in a swipeable, responsive gallery. | [`src/components/MediaGallery.jsx`](../src/components/MediaGallery.jsx) |
 | [3D and AR preview](./features/ar-preview.md) | Downloads a dish model and opens supported AR, with a live-camera preview fallback. | [`src/pages/ARView.jsx`](../src/pages/ARView.jsx) |
 | [Hotel, table, and menu data](./features/hotel-menu-data.md) | Resolves a restaurant and table from the URL, checks menu ownership, and loads menu data. | [`src/lib/supabaseClient.js`](../src/lib/supabaseClient.js) |
-| [Analytics, consent, and privacy](./features/analytics-and-privacy.md) | Stores the guest's consent choice and records anonymous menu, dish, and AR events. | [`src/lib/analytics.js`](../src/lib/analytics.js), [`src/components/CookieConsent.jsx`](../src/components/CookieConsent.jsx) |
+| [Analytics, consent, and privacy](./features/analytics-and-privacy.md) | Stores the guest's consent choice, sends menu, dish, and AR events to Spreelytics, and reports errors to PostHog. | [`src/lib/analytics.js`](../src/lib/analytics.js), [`src/components/CookieConsent.jsx`](../src/components/CookieConsent.jsx) |
 | [App routes and shared experience](./features/app-shell-and-navigation.md) | Connects menu, dish, AR, and privacy screens; provides loading, back-navigation, error, and shared utility behavior. | [`src/App.jsx`](../src/App.jsx) |
 
 ## Quick orientation

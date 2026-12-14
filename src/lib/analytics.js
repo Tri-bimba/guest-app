@@ -1,40 +1,46 @@
-import { supabase } from './supabaseClient';
-
 /**
- * Guest analytics
- * ───────────────
- * Three events are recorded per hotel:
- *   site_visit — guest opened the menu (one per 30-min visit)
- *   dish_view  — guest opened a dish's detail page
- *   ar_view    — the 3D model was actually shown live on the camera
+ * Guest analytics — Spreelytics
+ * ─────────────────────────────
+ * Three events are sent, each with the hotel's id so every hotel's dashboard
+ * (and the super admin's per-hotel summary) can filter on it:
+ *   menu_view  { hotel_id, returning } — guest opened the menu (one per 30-min visit)
+ *   dish_view  { hotel_id, dish_id }   — guest opened a dish's detail page
+ *   ar_view    { hotel_id, dish_id }   — the 3D model was actually shown on the camera
+ * The dashboards read these back through the admin app's /api/analytics/*.
  *
- * Visitor identity and consent (privacy fix V9)
- * ──────────────────────────────────────────────
- * No device fingerprinting. The visitor id is a RANDOM value whose lifetime
- * depends on the guest's choice in the cookie banner (CookieConsent):
- *   • "declined"  → no analytics events are sent at all;
- *   • "accepted"  → a random id kept in localStorage (recognises a returning
- *                   visitor on this browser only);
- *   • no choice   → a random id kept in sessionStorage for this tab only
- *                   (gone when the tab closes), or no events at all if
- *                   TRACK_BEFORE_CONSENT is set to false.
- * This matches the guest Privacy Policy ("a randomly generated ID").
- *
- * Server-side, the insert trigger ignores the same event from the same
- * visitor within 30 minutes (refreshes / double taps).
+ * Consent (cookie banner, CookieConsent)
+ * ──────────────────────────────────────
+ *   • "declined"  → the Spreelytics script is never loaded and nothing is sent;
+ *                   if it was already loaded this visit, tracking stops.
+ *   • "accepted"  → Spreelytics may set its one first-party cookie (random id),
+ *                   so a guest who comes back is recognised; `returning` is
+ *                   true when this browser has opened this hotel's menu before.
+ *   • no answer   → cookieless mode: nothing is stored in the browser and the
+ *                   visitor is recognised for one day only (or nothing at all
+ *                   if TRACK_BEFORE_CONSENT is false).
+ * No fingerprinting and no ids of our own; this matches the guest Privacy Policy.
  */
 
 const VISIT_WINDOW_MS = 30 * 60 * 1000;
+const LOADER_URL = 'https://cdn.spreelytics.com/cdn/sdk/spreelytics-loader.js';
+const CLIENT_KEY = import.meta.env.VITE_SPREELYTICS_CLIENT_KEY;
+
+export const EVENTS = Object.freeze({
+  MENU_VIEW: 'menu_view',
+  DISH_VIEW: 'dish_view',
+  AR_VIEW: 'ar_view',
+});
 
 /**
- * Count anonymous, tab-scoped visits before the guest has answered the
- * cookie banner. Set to false for strict opt-in (no events until "Accept").
+ * Count cookieless visits before the guest has answered the cookie banner.
+ * Set to false for strict opt-in (no events until "Accept").
  */
 export const TRACK_BEFORE_CONSENT = true;
 
 const CONSENT_KEY = 'cookie_consent';
-const PERSISTENT_ID_KEY = 'guest_visitor_id';
-const TAB_ID_KEY = 'guest_tab_visitor_id';
+const SEEN_HOTELS_KEY = 'guest_seen_hotels';
+// Keys of the old Supabase-based tracker, removed on decline.
+const LEGACY_KEYS = ['guest_visitor_id', 'guest_tab_visitor_id'];
 
 /** 'accepted' | 'declined' | null (not answered yet / storage unavailable). */
 export function getConsent() {
@@ -54,99 +60,136 @@ export function analyticsAllowed() {
   return TRACK_BEFORE_CONSENT;
 }
 
-function randomId() {
-  const c = typeof crypto !== 'undefined' ? crypto : null;
-  if (c?.randomUUID) return c.randomUUID().replace(/-/g, '');
-  if (c?.getRandomValues) {
-    return Array.from(c.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-  }
-  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+export function analyticsConfigured() {
+  return Boolean(CLIENT_KEY);
 }
 
-function storedId(storage, key) {
-  try {
-    const existing = storage.getItem(key);
-    if (existing && /^[a-zA-Z0-9_-]{8,128}$/.test(existing)) return existing;
-    const id = `v-${randomId()}`;
-    storage.setItem(key, id);
-    return id;
-  } catch (_) {
-    return null;
-  }
+// ── Loader ───────────────────────────────────────────────────────────────────
+
+let loadPromise = null;
+
+function sdk() {
+  return typeof window !== 'undefined' ? window.Spreelytics : undefined;
 }
 
-let memoryId = null;
+/** Load and initialise the Spreelytics script once (only when allowed). */
+function loadSpreelytics() {
+  if (typeof window === 'undefined' || !CLIENT_KEY) return Promise.resolve(null);
+  if (loadPromise) return loadPromise;
+  loadPromise = new Promise((resolve) => {
+    const init = () => {
+      const s = sdk();
+      if (!s?.init) return resolve(null);
+      try {
+        s.init({
+          client_key: CLIENT_KEY,
+          // Cookie only after the guest accepted the banner.
+          cookieless: getConsent() !== 'accepted',
+          track_links: false,
+        });
+        resolve(s);
+      } catch (err) {
+        console.debug('[analytics] Spreelytics init failed:', err);
+        resolve(null);
+      }
+    };
+    if (sdk()?.init) return init();
+    const script = document.createElement('script');
+    script.src = LOADER_URL;
+    script.async = true;
+    script.onload = init;
+    script.onerror = () => {
+      // Blocked by an ad blocker or offline: analytics must never break the menu.
+      loadPromise = null;
+      resolve(null);
+    };
+    document.head.appendChild(script);
+  });
+  return loadPromise;
+}
+
+/** Start analytics early (App mount) when the guest's choice allows it. */
+export function initAnalytics() {
+  if (analyticsAllowed()) loadSpreelytics();
+}
+
+/** Cookie banner → "Accept": move this visitor onto the first-party cookie. */
+export function onConsentAccepted() {
+  if (!analyticsAllowed()) return;
+  loadSpreelytics().then((s) => {
+    try { s?.allowCookies?.(); } catch (_) { /* ignore */ }
+  });
+}
 
 /**
- * Random visitor id for the current consent state (see header comment).
- * Kept under the old name so existing callers keep working.
+ * Cookie banner → "Decline": stop sending and forget this browser.
+ * (Kept under its old name, which App passes to CookieConsent.)
  */
-export function getSessionId() {
-  if (typeof window === 'undefined') return 'server-session';
-  const consent = getConsent();
-  let id = null;
-  if (consent === 'accepted') {
-    id = storedId(window.localStorage, PERSISTENT_ID_KEY);
-  } else {
-    // Not answered (or declined): never keep a persistent id.
-    try { window.localStorage.removeItem(PERSISTENT_ID_KEY); } catch (_) {}
-    id = storedId(window.sessionStorage, TAB_ID_KEY);
-  }
-  if (!id) {
-    memoryId = memoryId || `v-${randomId()}`;
-    id = memoryId;
-  }
-  return id;
-}
-
-/** Remove every analytics identifier (called when the guest declines). */
 export function clearVisitorIds() {
-  memoryId = null;
-  try { window.localStorage.removeItem(PERSISTENT_ID_KEY); } catch (_) {}
-  try { window.sessionStorage.removeItem(TAB_ID_KEY); } catch (_) {}
+  try { sdk()?.reset?.(); } catch (_) { /* ignore */ }
+  try {
+    window.localStorage.removeItem(SEEN_HOTELS_KEY);
+    LEGACY_KEYS.forEach((k) => {
+      window.localStorage.removeItem(k);
+      window.sessionStorage.removeItem(k);
+    });
+  } catch (_) { /* storage unavailable */ }
 }
 
-/** Client-side throttle (per tab) so we don't spam inserts the server would ignore anyway. */
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+/** Client-side throttle (per tab) so refreshes and double taps count once. */
 function recentlyLogged(key) {
   try {
     const last = Number(sessionStorage.getItem(key) || 0);
     if (last && Date.now() - last < VISIT_WINDOW_MS) return true;
     sessionStorage.setItem(key, String(Date.now()));
   } catch (_) {
-    // sessionStorage unavailable — rely on server-side de-duplication
+    // sessionStorage unavailable — count it
   }
   return false;
 }
 
-async function logEvent(hotelId, eventType, dishId = null) {
-  if (!analyticsAllowed()) return;
-  const sessionId = getSessionId();
-  // Prefer hardened server-side RPC; fallback to direct insert if RPC is unavailable
-  const { error: rpcError } = await supabase.rpc('log_menu_event', {
-    p_hotel_id: hotelId,
-    p_event_type: eventType,
-    p_session_id: sessionId,
-    p_dish_id: dishId,
-  });
-  if (rpcError) {
-    await supabase.from('menu_events').insert({
-      hotel_id: hotelId,
-      dish_id: dishId,
-      event_type: eventType,
-      session_id: sessionId,
-    });
+/**
+ * Has this browser opened this hotel's menu before? Only remembered after the
+ * guest accepted cookies; otherwise every visit counts as new.
+ */
+function markHotelSeen(hotelId) {
+  if (getConsent() !== 'accepted') return false;
+  try {
+    const seen = JSON.parse(localStorage.getItem(SEEN_HOTELS_KEY) || '[]');
+    const list = Array.isArray(seen) ? seen : [];
+    const returning = list.includes(hotelId);
+    if (!returning) {
+      localStorage.setItem(SEEN_HOTELS_KEY, JSON.stringify([...list, hotelId].slice(-50)));
+    }
+    return returning;
+  } catch (_) {
+    return false;
   }
 }
 
+async function track(event, properties) {
+  if (!analyticsAllowed()) return;
+  const s = await loadSpreelytics();
+  // Re-check: the guest may have declined while the script was loading.
+  if (!s?.track || !analyticsAllowed()) return;
+  s.track(event, properties);
+}
+
+// ── Public API (same names the pages already call) ───────────────────────────
+
 /**
- * Log a site visit (menu opened). One per 30-minute visit window.
+ * Log a menu visit. One per 30-minute visit window.
  * @param {string} hotelId
  */
 export async function logSiteVisit(hotelId) {
-  if (!supabase || !hotelId) return;
+  if (!hotelId || !analyticsAllowed()) return;
   try {
     if (recentlyLogged(`ar_visit_${hotelId}`)) return;
-    await logEvent(hotelId, 'site_visit', null);
+    const returning = markHotelSeen(String(hotelId));
+    // Sent as text: the dashboards filter on returning = "true".
+    await track(EVENTS.MENU_VIEW, { hotel_id: String(hotelId), returning: returning ? 'true' : 'false' });
   } catch (err) {
     // Fail silently: analytics failure must never block menu rendering
     console.debug('[analytics] logSiteVisit skipped:', err);
@@ -159,10 +202,10 @@ export async function logSiteVisit(hotelId) {
  * @param {string} dishId
  */
 export async function logDishView(hotelId, dishId) {
-  if (!supabase || !hotelId || !dishId) return;
+  if (!hotelId || !dishId || !analyticsAllowed()) return;
   try {
     if (recentlyLogged(`ar_dishview_${hotelId}_${dishId}`)) return;
-    await logEvent(hotelId, 'dish_view', dishId);
+    await track(EVENTS.DISH_VIEW, { hotel_id: String(hotelId), dish_id: String(dishId) });
   } catch (err) {
     console.debug('[analytics] logDishView skipped:', err);
   }
@@ -176,10 +219,10 @@ export async function logDishView(hotelId, dishId) {
  * @param {string} dishId
  */
 export async function logArView(hotelId, dishId) {
-  if (!supabase || !hotelId) return;
+  if (!hotelId || !analyticsAllowed()) return;
   try {
     if (recentlyLogged(`ar_viewed_${hotelId}_${dishId || 'general'}`)) return;
-    await logEvent(hotelId, 'ar_view', dishId || null);
+    await track(EVENTS.AR_VIEW, { hotel_id: String(hotelId), ...(dishId ? { dish_id: String(dishId) } : {}) });
   } catch (err) {
     console.debug('[analytics] logArView skipped:', err);
   }

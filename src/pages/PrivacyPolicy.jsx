@@ -17,11 +17,17 @@ export default function PrivacyPolicy() {
       <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>1. Data We Collect</h2>
       <p>When you view a digital menu through our Service, we automatically collect:</p>
       <ul>
-        <li><strong>Session identifier</strong> — a randomly generated ID to distinguish your session from others. It is not linked to your name or personal identity.</li>
+        <li><strong>Visitor identifier</strong> — an anonymous ID that tells visits apart. Until you accept cookies it is computed without storing anything on your device and changes every day; it is not linked to your name or personal identity.</li>
         <li><strong>Event data</strong> — which pages you visit, which dishes you view, and whether you use the augmented reality (AR) feature.</li>
         <li><strong>Approximate timestamp</strong> — when each event occurred.</li>
         <li><strong>Hotel identifier</strong> — which hotel's menu you are viewing.</li>
+        <li><strong>Technical details</strong> — browser, device type, approximate location (country/city) and referrer, used for aggregate statistics.</li>
+        <li><strong>Error reports</strong> — when something breaks, a technical error report (no personal data) so we can fix it.</li>
       </ul>
+      <p>
+        We use these service providers to process this data on our behalf: <strong>Spreelytics</strong> (menu
+        analytics) and <strong>PostHog</strong> (error reports).
+      </p>
       <p>We do <strong>not</strong> collect your name, email address, phone number, payment details, or precise location.</p>
 
       <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>2. How We Use Your Data</h2>
@@ -35,12 +41,13 @@ export default function PrivacyPolicy() {
       <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>3. Cookie and Local Storage Use</h2>
       <p>
         We use your browser's <code>localStorage</code> to store your cookie consent preference.
-        If you accept, a randomly generated visitor ID is also kept there so a return visit on the
-        same browser is counted once. Until you choose, a random ID is kept only for the current tab
-        (<code>sessionStorage</code>) and is removed when the tab closes. If you decline, no analytics
-        are recorded and any stored ID is deleted. We do not fingerprint your device and set no
-        tracking cookies. You can clear this data at any time by clearing your browser's site data
-        for this domain.
+        Until you choose, analytics run in cookieless mode: nothing is stored on your device and
+        you are recognised for one day only. If you accept, our analytics provider sets one
+        first-party cookie holding a random ID, and we remember which menus this browser has opened,
+        so a return visit is counted as returning. If you decline, the analytics script is not loaded,
+        nothing is recorded, and stored IDs are deleted. Error reports store nothing on your device.
+        We do not set third-party or advertising cookies. You can clear this data at any time by
+        clearing your browser's site data for this domain.
       </p>
 
       <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>4. Your Rights</h2>
@@ -55,7 +62,7 @@ export default function PrivacyPolicy() {
       <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>5. Data Retention</h2>
       <p>
         Analytics events are retained for up to [X] months, after which they are deleted or anonymised.
-        Session identifiers are randomly generated and are not linked to personal data.
+        Visitor identifiers are random or anonymous and are not linked to personal data.
       </p>
 
       <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>6. Changes to This Policy</h2>

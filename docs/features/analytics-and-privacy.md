@@ -1,47 +1,44 @@
-# Analytics, Consent, and Privacy
+# Analytics, Consent, Errors, and Privacy
 
 ## Where to look
 
 - Consent banner: [`src/components/CookieConsent.jsx`](../../src/components/CookieConsent.jsx)
-- Anonymous visitor ID and event logging: [`src/lib/analytics.js`](../../src/lib/analytics.js)
-- Consent decline cleanup wiring: [`src/App.jsx`](../../src/App.jsx)
+- Spreelytics loading and event tracking: [`src/lib/analytics.js`](../../src/lib/analytics.js)
+- Error reports and feature flags (PostHog): [`src/lib/posthog.js`](../../src/lib/posthog.js), [`src/components/ErrorBoundary.jsx`](../../src/components/ErrorBoundary.jsx)
+- Consent wiring: [`src/App.jsx`](../../src/App.jsx)
 - Guest-facing policy page: [`src/pages/PrivacyPolicy.jsx`](../../src/pages/PrivacyPolicy.jsx)
 - Related tests: [`tests/AnalyticsConsent.test.js`](../../tests/AnalyticsConsent.test.js)
 
-## Libraries and browser features
+## Services
 
-- **React** renders the consent banner.
-- **Supabase JS** sends event inserts/RPC calls.
-- **localStorage** stores consent and, after acceptance, a random browser-scoped visitor ID.
-- **sessionStorage** stores a random tab-scoped visitor ID and client-side duplicate-event timestamps.
-- The visitor ID uses the browser's **Crypto API** where available; it is not derived from device characteristics.
+- **Spreelytics** records guest-menu analytics. The script (`cdn.spreelytics.com`) is loaded only when analytics are allowed and `VITE_SPREELYTICS_CLIENT_KEY` is set.
+- **PostHog** receives error reports (ErrorBoundary and unhandled errors) and serves feature flags. It runs with memory persistence, no autocapture and no recordings, so it stores nothing in the guest's browser.
+- Supabase no longer stores analytics events (`menu_events` / `log_menu_event` are no longer written).
 
 ## How it works in plain English
 
-1. On a first visit, the cookie/analytics banner asks the guest to accept or decline. The choice is stored as `cookie_consent`.
-2. If accepted, analytics may use a random ID that persists in local storage on that browser. If there is no choice yet, analytics are currently allowed using a random ID limited to the current tab. If declined, analytics are blocked and stored visitor IDs are removed.
-3. The app records a menu visit, a dish detail view, and an AR view. Duplicate events are throttled in the tab for 30 minutes; the server RPC is preferred, with direct insert as a fallback.
-4. AR views are recorded only once the camera-based AR session or fallback preview is live. A model download alone does not count.
-5. The privacy route describes the information collected and how to opt out.
+1. On a first visit, the banner asks the guest to accept or decline. The choice is stored as `cookie_consent`.
+2. **No choice yet:** Spreelytics runs cookieless — nothing is stored on the device and the visitor is recognised for one day only (`TRACK_BEFORE_CONSENT = true`; set it to `false` for strict opt-in).
+3. **Accepted:** `allowCookies()` lets Spreelytics set its one first-party cookie, and the app remembers which hotels this browser has opened (`guest_seen_hotels`) to mark returning visits.
+4. **Declined:** the script is not loaded; if it was already running, `reset()` is called, nothing more is sent, and stored IDs are removed.
+5. Events (each throttled to once per 30 minutes per tab):
 
-## Useful code
+| Event | Properties | When |
+| --- | --- | --- |
+| `menu_view` | `hotel_id`, `returning` (`"true"`/`"false"`) | Menu loaded |
+| `dish_view` | `hotel_id`, `dish_id` | Dish detail opened |
+| `ar_view` | `hotel_id`, `dish_id` | Model live on the camera (not on mere download) |
 
-Consent controls whether an event may be sent:
+6. The hotel dashboards (admin app) and the super admin read these numbers back through the admin app's `/api/analytics/*`, filtered or broken down by `hotel_id` and `dish_id`. Spreelytics also autocaptures page views, sources and devices.
 
-```js
-export function analyticsAllowed() {
-  const consent = getConsent();
-  if (consent === 'declined') return false;
-  if (consent === 'accepted') return true;
-  return TRACK_BEFORE_CONSENT;
-}
-```
+## Setup
 
-`TRACK_BEFORE_CONSENT` is currently `true` in [`src/lib/analytics.js`](../../src/lib/analytics.js). Set it to `false` if the intended policy is strict opt-in before any analytics event is recorded.
+- `VITE_SPREELYTICS_CLIENT_KEY` — Spreelytics → Settings → Tracking script.
+- Add every guest domain (including hotel subdomains) under the audience's **Allowed domains**, or events are rejected.
+- `VITE_POSTHOG_KEY` / `VITE_POSTHOG_HOST` — PostHog project key and host.
+- CSP in `vercel.json` allows `cdn.spreelytics.com`, `sdk.spreelytics.com`, `*.spreelytics.com` and `*.posthog.com`.
 
 ## Business rules and maintenance notes
 
-- The event names are `site_visit`, `dish_view`, and `ar_view`; events are sent through the `log_menu_event` RPC when available.
-- Declining calls `clearVisitorIds` via the app shell and prevents future analytics inserts.
-- The privacy policy currently contains placeholder values such as `[DATE]`, `[YOUR COMPANY NAME]`, and retention/support placeholders. Complete and have it reviewed before treating it as final legal text.
-- The banner calls its preference “cookie consent,” but this code stores it in browser storage and does not set a tracking cookie.
+- Event names and property names are read by the admin app's API (`api/_lib/spreelytics.js`); change both together.
+- The privacy policy contains placeholders such as `[DATE]`, `[YOUR COMPANY NAME]` and retention/support values. Complete it and have it reviewed before treating it as final legal text.

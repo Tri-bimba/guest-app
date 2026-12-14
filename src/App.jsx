@@ -1,7 +1,7 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import CookieConsent from './components/CookieConsent';
-import { clearVisitorIds } from './lib/analytics';
+import { clearVisitorIds, initAnalytics, onConsentAccepted } from './lib/analytics';
 import ErrorBoundary from './components/ErrorBoundary';
 
 const Menu = lazy(() => import('./pages/Menu'));
@@ -70,10 +70,11 @@ function GuestRoutes() {
 
 function GuestAppContent() {
   const location = useLocation();
+  useEffect(() => { initAnalytics(); }, []);
   return (
     <ErrorBoundary locationKey={location.pathname}>
       <GuestRoutes />
-      <CookieConsent onDecline={clearVisitorIds} />
+      <CookieConsent onAccept={onConsentAccepted} onDecline={clearVisitorIds} />
     </ErrorBoundary>
   );
 }
