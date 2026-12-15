@@ -20,7 +20,7 @@
 1. On a first visit, the banner asks the guest to accept or decline. The choice is stored as `cookie_consent`.
 2. **No choice yet:** Spreelytics runs cookieless — nothing is stored on the device and the visitor is recognised for one day only (`TRACK_BEFORE_CONSENT = true`; set it to `false` for strict opt-in).
 3. **Accepted:** `allowCookies()` lets Spreelytics set its one first-party cookie, and the app remembers which hotels this browser has opened (`guest_seen_hotels`) to mark returning visits.
-4. **Declined:** the script is not loaded; if it was already running, `reset()` is called, nothing more is sent, and stored IDs are removed.
+4. **Declined:** the script is not loaded; stored IDs are removed, and if it was already running the page reloads without it, so nothing more is sent.
 5. Events (each throttled to once per 30 minutes per tab):
 
 | Event | Properties | When |

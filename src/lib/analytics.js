@@ -122,11 +122,12 @@ export function onConsentAccepted() {
 }
 
 /**
- * Cookie banner → "Decline": stop sending and forget this browser.
+ * Cookie banner → "Decline": forget this browser and stop sending.
+ * The Spreelytics script has no off switch (it sends page views by itself), so
+ * if it is already running the page reloads without it.
  * (Kept under its old name, which App passes to CookieConsent.)
  */
 export function clearVisitorIds() {
-  try { sdk()?.reset?.(); } catch (_) { /* ignore */ }
   try {
     window.localStorage.removeItem(SEEN_HOTELS_KEY);
     LEGACY_KEYS.forEach((k) => {
@@ -134,6 +135,8 @@ export function clearVisitorIds() {
       window.sessionStorage.removeItem(k);
     });
   } catch (_) { /* storage unavailable */ }
+  // Only if the choice was saved: otherwise the reload would start tracking again.
+  if (loadPromise && !analyticsAllowed()) window.location.reload();
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

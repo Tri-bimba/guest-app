@@ -18,7 +18,6 @@ beforeEach(() => {
     init: jest.fn(),
     track: jest.fn(),
     allowCookies: jest.fn(),
-    reset: jest.fn(),
   };
   window.Spreelytics = sdk;
   document.head.querySelectorAll('script[src*="spreelytics"]').forEach((s) => s.remove());
@@ -41,9 +40,21 @@ test('declined: nothing is loaded or sent, and stored ids are removed', async ()
   await analytics.logArView('hotel-1', 'dish-1');
   expect(sdk.init).not.toHaveBeenCalled();
   expect(sdk.track).not.toHaveBeenCalled();
-  expect(sdk.reset).toHaveBeenCalled();
   expect(localStorage.getItem('guest_visitor_id')).toBeNull();
   expect(localStorage.getItem('guest_seen_hotels')).toBeNull();
+});
+
+test('declining after tracking started reloads the page, which removes the script', async () => {
+  // jsdom can't navigate; it reports a reload as a "not implemented" error.
+  const reported = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const reloads = () => reported.mock.calls.filter((c) => /navigation/.test(String(c[0]?.message || c[0]))).length;
+  analytics.initAnalytics();
+  analytics.clearVisitorIds(); // choice not saved: must not reload
+  expect(reloads()).toBe(0);
+  localStorage.setItem('cookie_consent', 'declined');
+  analytics.clearVisitorIds();
+  expect(reloads()).toBe(1);
+  reported.mockRestore();
 });
 
 test('not answered yet: cookieless mode, every visit counts as new', async () => {
