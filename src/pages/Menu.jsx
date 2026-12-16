@@ -6,6 +6,7 @@ import { fetchGuestMenu, peekGuestMenu } from '../lib/supabaseClient';
 import { formatCurrency } from '../lib/formatters';
 import { logSiteVisit } from '../lib/analytics';
 import LazyImage from '../components/LazyImage';
+import ThemeToggle from '../components/ThemeToggle';
 import useDocumentTitle from '../lib/useDocumentTitle';
 
 function formatBgStyle(bgStr) {
@@ -64,7 +65,7 @@ function isImageUrl(str) {
 
 function SkeletonDishCard() {
   return (
-    <div style={{ background: '#FFFFFF', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border)', boxShadow: 'var(--shadow-royal)' }}>
+    <div style={{ background: 'var(--bg-card)', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border)', boxShadow: 'var(--shadow-royal)' }}>
       <div className="skeleton" style={{ height: '200px', borderRadius: 0 }} />
       <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <div className="skeleton" style={{ height: '18px', width: '65%' }} />
@@ -110,7 +111,7 @@ function FullPageMenuSkeleton() {
           {/* Search Bar Skeleton */}
           <div style={{
             height: '46px',
-            background: '#FFFFFF',
+            background: 'var(--bg-card)',
             borderRadius: '12px',
             marginTop: '-18px',
             marginBottom: '16px',
@@ -412,23 +413,24 @@ export default function Menu() {
             pointerEvents: 'none'
           }} />
 
-          {/* Hotel brand row (logo + branch). No table number is shown. */}
-          {(themeConfig?.logoUrl || hotelLocation.branch) && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '14px', position: 'relative', zIndex: 2 }}>
-              {themeConfig?.logoUrl ? (
+          {/* Hotel brand row (logo + branch) + light/dark switch. No table number is shown. */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '14px', position: 'relative', zIndex: 2 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+              {themeConfig?.logoUrl && (
                 <img
                   src={themeConfig.logoUrl}
                   alt={`${hotelName || 'Hotel'} logo`}
-                  style={{ width: '44px', height: '44px', borderRadius: '12px', objectFit: 'contain', background: 'rgba(255,255,255,0.92)', padding: '4px' }}
+                  style={{ width: '44px', height: '44px', borderRadius: '12px', objectFit: 'contain', background: 'rgba(255,255,255,0.92)', padding: '4px', flexShrink: 0 }}
                 />
-              ) : <span />}
+              )}
               {hotelLocation.branch && (
-                <div style={{ fontSize: '11px', color: 'rgba(233, 214, 181, 0.85)', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', textAlign: 'right' }}>
+                <div style={{ fontSize: '11px', color: 'rgba(233, 214, 181, 0.85)', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                   {hotelLocation.branch}
                 </div>
               )}
             </div>
-          )}
+            <ThemeToggle />
+          </div>
 
           {/* Hotel name & description (each hotel's own content) */}
           <div style={{ position: 'relative', zIndex: 2, marginBottom: '18px' }}>
@@ -575,7 +577,7 @@ export default function Menu() {
 
         {loadError && !(isAdminPreview && (dishes.length > 0 || hotelStatus === 'verified')) ? (
           <div style={{
-            background: '#FFFFFF',
+            background: 'var(--bg-card)',
             borderRadius: '20px',
             padding: '36px 24px',
             textAlign: 'center',
@@ -709,7 +711,7 @@ export default function Menu() {
             <div style={{ padding: '0 20px', marginTop: '-18px', position: 'relative', zIndex: 10 }}>
               <div style={{
                 position: 'relative',
-                background: '#FFFFFF',
+                background: 'var(--bg-card)',
                 borderRadius: '16px',
                 border: '1px solid var(--border)',
                 boxShadow: 'var(--shadow-royal)',
@@ -717,7 +719,7 @@ export default function Menu() {
                 alignItems: 'center',
                 padding: '4px'
               }}>
-                <span style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', fontSize: '16px', color: '#A39285', pointerEvents: 'none' }}>
+                <span style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', fontSize: '16px', color: 'var(--text-placeholder)', pointerEvents: 'none' }}>
                   🔍
                 </span>
                 <input
@@ -797,9 +799,9 @@ export default function Menu() {
                           gap: '7px',
                           padding: '9px 16px',
                           borderRadius: '999px',
-                          border: active ? '1px solid #1E140E' : '1px solid var(--border)',
-                          background: active ? '#1E140E' : '#FFFFFF',
-                          color: active ? '#FAF6EE' : 'var(--text-secondary, #4A3B32)',
+                          border: active ? '1px solid var(--primary)' : '1px solid var(--border)',
+                          background: active ? 'var(--primary)' : 'var(--bg-card)',
+                          color: active ? 'var(--primary-fg)' : 'var(--text-secondary, #4A3B32)',
                           fontFamily: 'var(--font-serif)',
                           fontSize: '14px',
                           fontWeight: active ? 700 : 500,
@@ -863,7 +865,7 @@ export default function Menu() {
                         padding: '10px 12px',
                         borderRadius: '10px',
                         background: active ? 'var(--primary, #1E140E)' : 'transparent',
-                        color: active ? '#FAF6EE' : 'var(--text-secondary, #4A3B32)',
+                        color: active ? 'var(--primary-fg)' : 'var(--text-secondary, #4A3B32)',
                         border: 'none',
                         fontSize: '13px',
                         fontWeight: active ? 600 : 500,
@@ -907,8 +909,8 @@ export default function Menu() {
                         padding: '8px 14px',
                         borderRadius: '999px',
                         border: active ? `1px solid ${opt.dot}` : '1px solid var(--border)',
-                        background: active ? (opt.id === 'veg' ? '#E8F3EE' : '#F6EEE8') : '#FFFFFF',
-                        color: active ? opt.dot : '#4A3B32',
+                        background: active ? (opt.id === 'veg' ? '#E8F3EE' : '#F6EEE8') : 'var(--bg-card)',
+                        color: active ? opt.dot : 'var(--text-secondary)',
                         fontSize: '12px',
                         fontWeight: active ? 700 : 500,
                         cursor: 'pointer',
@@ -934,8 +936,8 @@ export default function Menu() {
                     padding: '8px 14px',
                     borderRadius: '999px',
                     border: jainOnly ? '1px solid var(--gold, #C59A58)' : '1px solid var(--border)',
-                    background: jainOnly ? 'var(--gold-subtle, #FFF8E7)' : '#FFFFFF',
-                    color: jainOnly ? 'var(--gold-dark, #9F7534)' : '#4A3B32',
+                    background: jainOnly ? 'var(--gold-subtle, #FFF8E7)' : 'var(--bg-card)',
+                    color: jainOnly ? 'var(--gold-dark, #9F7534)' : 'var(--text-secondary)',
                     fontSize: '12px',
                     fontWeight: jainOnly ? 700 : 500,
                     cursor: 'pointer',
@@ -967,8 +969,8 @@ export default function Menu() {
                         padding: '8px 14px',
                         borderRadius: '999px',
                         border: active ? '1px solid #C2410C' : '1px solid var(--border)',
-                        background: active ? '#FFF1E8' : '#FFFFFF',
-                        color: active ? '#9A3412' : '#4A3B32',
+                        background: active ? '#FFF1E8' : 'var(--bg-card)',
+                        color: active ? '#9A3412' : 'var(--text-secondary)',
                         fontSize: '12px',
                         fontWeight: active ? 700 : 500,
                         cursor: 'pointer',
@@ -990,7 +992,7 @@ export default function Menu() {
                 <button
                   type="button"
                   onClick={() => setActiveCategory('All')}
-                  style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '999px', border: '1px solid #1E140E', background: '#1E140E', color: '#FAF6EE', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '999px', border: '1px solid var(--primary)', background: 'var(--primary)', color: 'var(--primary-fg)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
                   aria-label={`Clear category ${activeCategory}`}
                 >
                   {activeCategory} <span aria-hidden="true">✕</span>
@@ -1012,7 +1014,7 @@ export default function Menu() {
 
             {/* Results count indicator when searching or filtering */}
             {!loading && (query || filtersActive || viewMode === 'ar') && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '13px', color: '#6E5D53', margin: '4px 20px 10px', fontWeight: 500 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '13px', color: 'var(--text-muted)', margin: '4px 20px 10px', fontWeight: 500 }}>
                 <span>
                   Showing {filteredDishes.length} {filteredDishes.length === 1 ? 'dish' : 'dishes'}
                   {viewMode === 'ar' ? ' with 3D AR' : ''}
@@ -1034,7 +1036,7 @@ export default function Menu() {
             <main className="guest-dish-grid" style={{ padding: '0 20px' }} data-purpose="dish-catalog">
               {filteredDishes.length === 0 ? (
                 <div style={{
-                  background: '#FFFFFF',
+                  background: 'var(--bg-card)',
                   borderRadius: '16px',
                   padding: '36px 20px',
                   textAlign: 'center',
@@ -1055,8 +1057,8 @@ export default function Menu() {
                       onClick={() => { resetFilters(); setViewMode('all'); }}
                       style={{
                         marginTop: '14px',
-                        background: '#1E140E',
-                        color: '#FAF6EE',
+                        background: 'var(--primary)',
+                        color: 'var(--primary-fg)',
                         border: 'none',
                         padding: '8px 18px',
                         borderRadius: '10px',
@@ -1108,7 +1110,7 @@ export default function Menu() {
                       key={dish.id || dish.name}
                       className="guest-dish-card"
                       style={{
-                        background: '#FFFFFF',
+                        background: 'var(--bg-card)',
                         borderRadius: '18px',
                         overflow: 'hidden',
                         boxShadow: 'var(--shadow-royal)',
@@ -1127,7 +1129,7 @@ export default function Menu() {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          background: '#F5EFE6',
+                          background: 'var(--bg-muted)',
                           overflow: 'hidden'
                         }}>
                           {isImageUrl(dish.image) ? (
@@ -1144,13 +1146,13 @@ export default function Menu() {
                               flexDirection: 'column',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              background: 'linear-gradient(145deg, #FBF5EA 0%, #EEE1CC 100%)',
+                              background: 'var(--bg-muted)',
                               position: 'relative',
                               overflow: 'hidden'
                             }}>
                               <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(197,154,88,0.22) 1px, transparent 0)', backgroundSize: '16px 16px', opacity: 0.55 }} />
                               <div style={{ position: 'absolute', top: '-45px', right: '-35px', width: '150px', height: '150px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(197,154,88,0.28), transparent 70%)' }} />
-                              <span style={{ position: 'relative', fontFamily: 'var(--font-serif)', fontSize: '68px', fontWeight: 600, lineHeight: 1, color: 'rgba(159,117,52,0.52)' }}>
+                              <span style={{ position: 'relative', fontFamily: 'var(--font-serif)', fontSize: '68px', fontWeight: 600, lineHeight: 1, color: 'var(--gold-dark, #9F7534)', opacity: 0.6 }}>
                                 {(String(dish.name || '').trim().charAt(0) || '•').toUpperCase()}
                               </span>
                               <span style={{ position: 'relative', marginTop: '10px', fontSize: '9px', letterSpacing: '0.24em', textTransform: 'uppercase', color: 'rgba(110,93,83,0.72)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
@@ -1349,8 +1351,8 @@ export default function Menu() {
                                 width: '28px',
                                 height: '28px',
                                 borderRadius: '50%',
-                                background: '#1E140E',
-                                color: 'var(--gold-light, #E9D6B5)',
+                                background: 'var(--primary)',
+                                color: 'var(--primary-fg)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -1485,7 +1487,7 @@ export default function Menu() {
                         justifyContent: 'space-between',
                         padding: '12px 14px',
                         borderRadius: '12px',
-                        background: isSelected ? 'var(--gold-subtle, #FFF8E7)' : '#FFFFFF',
+                        background: isSelected ? 'var(--gold-subtle, #FFF8E7)' : 'var(--bg-card)',
                         border: isSelected ? '1px solid var(--gold)' : '1px solid var(--border)',
                         cursor: 'pointer',
                         textAlign: 'left'
@@ -1510,7 +1512,7 @@ export default function Menu() {
         {/* END: Categories Modal Drawer */}
 
         {/* Footer */}
-        <footer style={{ marginTop: '36px', paddingBottom: '24px', textAlign: 'center', fontSize: '12px', color: '#A39285' }}>
+        <footer style={{ marginTop: '36px', paddingBottom: '24px', textAlign: 'center', fontSize: '12px', color: 'var(--text-placeholder)' }}>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', alignItems: 'center' }}>
             <Link to="/privacy-policy" style={{ color: 'var(--text-muted)', textDecoration: 'none', fontWeight: 500 }}>
               Privacy Policy
