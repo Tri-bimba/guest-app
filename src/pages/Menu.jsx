@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Clock, Phone, Mail } from 'lucide-react';
 import { DEMO_DISHES } from '../lib/mockData';
-import { fetchGuestMenu, peekGuestMenu, supabase } from '../lib/supabaseClient';
+import { fetchGuestMenu, peekGuestMenu } from '../lib/supabaseClient';
 import { formatCurrency } from '../lib/formatters';
 import { logSiteVisit } from '../lib/analytics';
 import LazyImage from '../components/LazyImage';
@@ -207,9 +207,8 @@ export default function Menu() {
 
   useEffect(() => {
     let isMounted = true;
-    let realtimeChannel = null;
-    let realtimeTimer = null;
     let lastLoad = 0;
+    let hasMenu = Boolean(cachedMenu);
 
     async function loadMenu(force = false) {
       lastLoad = Date.now();
@@ -217,6 +216,7 @@ export default function Menu() {
         const data = await fetchGuestMenu(targetTableId, targetHotel, explicitMenuId, isAdminPreview, { force });
 
         if (isMounted) {
+          hasMenu = true;
           const resolvedHotelName = data.hotelName || data.hotel?.name || '';
           const resolvedHotelId = data.hotelId || data.hotel?.id || null;
           const resolvedMenuId = data.menuId || data.hotel?.menu_id || explicitMenuId || '';
@@ -245,23 +245,11 @@ export default function Menu() {
 
           if (resolvedHotelId) {
             logSiteVisit(resolvedHotelId);
-            // Realtime scoped to THIS hotel only (an unfiltered subscription
-            // would reload every open menu whenever any hotel changed a dish).
-            if (supabase && !realtimeChannel) {
-              const refresh = () => {
-                clearTimeout(realtimeTimer);
-                realtimeTimer = setTimeout(() => { if (isMounted) loadMenu(true); }, 600);
-              };
-              realtimeChannel = supabase
-                .channel(`guest-menu-${resolvedHotelId}`)
-                .on('postgres_changes', { event: '*', schema: 'public', table: 'dishes', filter: `hotel_id=eq.${resolvedHotelId}` }, refresh)
-                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hotels', filter: `id=eq.${resolvedHotelId}` }, refresh)
-                .subscribe();
-            }
           }
         }
       } catch (err) {
-        if (isMounted) {
+        // A failed refresh keeps the menu the guest is already reading.
+        if (isMounted && !hasMenu) {
           setLoadError('Unable to load menu. Please check your network connection.');
         }
       } finally {
@@ -284,27 +272,20 @@ export default function Menu() {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // While a menu is awaiting approval, check gently every 30s (realtime is
-    // the primary signal). Live menus never poll.
+    // Pick up the hotel's changes (sold-out dishes, prices, approval) while the
+    // menu is open. Guests cannot read the tables, so there is no live feed.
     const pollInterval = setInterval(() => {
-      if (isMounted && document.visibilityState === 'visible' && hotelStatusRef.current && hotelStatusRef.current !== 'verified') {
-        loadMenu(true);
-      }
-    }, 30_000);
+      if (document.visibilityState === 'visible') loadMenu(true);
+    }, 60_000);
 
     return () => {
       isMounted = false;
       clearInterval(pollInterval);
-      clearTimeout(realtimeTimer);
       window.removeEventListener('hotel-menu-data-updated', handleMenuUpdate);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (realtimeChannel) supabase.removeChannel(realtimeChannel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hotelId, menuId, tableId, targetHotel, targetTableId, explicitMenuId, isAdminPreview]);
-
-  const hotelStatusRef = useRef(hotelStatus);
-  hotelStatusRef.current = hotelStatus;
 
   const query = searchQuery.trim().toLowerCase();
 

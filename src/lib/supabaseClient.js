@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { loadGuestMenuData } from './mockData';
-import { sanitizeTableLabel, sanitizeUuid } from './urlParams';
+import { sanitizeUuid } from './urlParams';
 
 // ---------------------------------------------------------------------------
-// Supabase client — anon key only (public, read-only access to verified hotels)
+// Supabase client — anon key only. It cannot read hotels or dishes directly:
+// get_guest_menu() returns one menu when given its ID.
 // ---------------------------------------------------------------------------
 const supabaseUrl     = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -23,91 +24,6 @@ export function getHotelParam(explicitId) {
   if (typeof window === 'undefined') return null;
   return new URLSearchParams(window.location.search).get('hotel')?.trim().toLowerCase() || null;
 }
-
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-// Public hotel columns only (never select('*') here — anon callers must not
-// receive owner PII from legacy columns).
-const HOTEL_PUBLIC_COLUMNS = 'id, name, subdomain, menu_id, status, theme_config, currency, phone, contact_email, operating_hours, address, branch, coordinates';
-const HOTEL_BASE_COLUMNS = 'id, name, subdomain, menu_id, status, theme_config, currency, phone, contact_email, operating_hours';
-
-/** Runs a hotels query, retrying with base columns on older databases. */
-async function selectHotel(buildQuery) {
-  let res = await buildQuery(HOTEL_PUBLIC_COLUMNS);
-  if (res.error && (res.error.code === '42703' || /column/i.test(res.error.message || ''))) {
-    res = await buildQuery(HOTEL_BASE_COLUMNS);
-    if (res.data) {
-      const profile = res.data.theme_config?.profile || {};
-      res.data = { ...res.data, address: profile.address || null, branch: profile.branch || null, coordinates: profile.coordinates || null };
-    }
-  }
-  return res;
-}
-
-/**
- * resolveHotel(id)
- * Resolves hotel metadata strictly by UUID.
- * Fails closed if not found or if status is not 'verified'.
- */
-export async function resolveHotel(id) {
-  if (!supabase || !id) {
-    return { hotelId: null, hotelName: null, hotelStatus: null, subdomain: null, menuId: null, themeConfig: null, error: 'No hotel specified.' };
-  }
-
-  const clean = sanitizeUuid(id);
-  if (!clean) {
-    return { hotelId: null, hotelName: null, hotelStatus: null, subdomain: null, menuId: null, themeConfig: null, error: 'Hotel not found.' };
-  }
-
-  const { data, error } = await selectHotel((cols) => supabase.from('hotels').select(cols).eq('id', clean).maybeSingle());
-
-  if (error) {
-    console.error('[guest/supabaseClient] resolveHotel error:', error.message);
-    return { hotelId: null, hotelName: null, hotelStatus: null, subdomain: null, menuId: null, themeConfig: null, currency: 'INR', phone: null, contactEmail: null, operatingHours: null, address: null, branch: null, coordinates: null, error: 'Could not lookup hotel.' };
-  }
-
-  if (!data) {
-    return { hotelId: null, hotelName: null, hotelStatus: null, subdomain: null, menuId: null, themeConfig: null, currency: 'INR', phone: null, contactEmail: null, operatingHours: null, address: null, branch: null, coordinates: null, error: 'Hotel not found.' };
-  }
-
-  if (data.status !== 'verified') {
-    return {
-      hotelId: data.id,
-      hotelName: data.name ?? null,
-      hotelStatus: data.status,
-      subdomain: data.subdomain,
-      menuId: data.menu_id,
-      themeConfig: data.theme_config ?? null,
-      currency: data.currency || 'INR',
-      phone: data.phone || null,
-      contactEmail: data.contact_email || null,
-      operatingHours: data.operating_hours || null,
-      address: data.address || null,
-      branch: data.branch || null,
-      coordinates: data.coordinates || null,
-      error: `This hotel's menu is currently not accessible (status: ${data.status}).`,
-    };
-  }
-
-  return {
-    hotelId:        data.id,
-    hotelName:      data.name,
-    hotelStatus:    data.status,
-    subdomain:      data.subdomain,
-    menuId:         data.menu_id,
-    themeConfig:    data.theme_config ?? null,
-    currency:       data.currency || 'INR',
-    phone:          data.phone || null,
-    contactEmail:   data.contact_email || null,
-    operatingHours: data.operating_hours || null,
-    address:        data.address || null,
-    branch:         data.branch || null,
-    coordinates:    data.coordinates || null,
-    error:          null,
-  };
-}
-
-export const resolveHotelId = resolveHotel;
 
 // ---------------------------------------------------------------------------
 // Guest menu cache
@@ -165,286 +81,55 @@ export async function fetchGuestMenu(tableId, explicitHotel, explicitMenuId, isP
 }
 
 async function fetchGuestMenuUncached(tableId, explicitHotel, rawExplicitMenuId, isPreview = false) {
-  // URL-supplied menu id must be a UUID before it is used in any filter.
   const explicitMenuId = sanitizeUuid(rawExplicitMenuId);
-
   const hotelTarget = getHotelParam(explicitHotel);
-  let hotelId        = null;
-  let hotelName      = null;
-  let hotelStatus    = null;
-  let subdomain      = null;
-  let menuId         = explicitMenuId || null;
-  let themeConfig    = null;
-  let currency       = 'INR';
-  let phone          = null;
-  let contactEmail   = null;
-  let operatingHours = null;
-  let address        = null;
-  let branch         = null;
-  let coordinates    = null;
+  const tableIdAsUuid = sanitizeUuid(tableId);
+  const tableLabel = tableIdAsUuid ? '1' : tableId || '1';
+  const table = { id: tableLabel, name: `Table ${tableLabel}` };
 
-  // ── Step A: Resolve hotel from explicit identifier ─────────
-  if (hotelTarget) {
-    const resolved = await resolveHotel(hotelTarget);
-    if (resolved.error && (!isPreview || resolved.hotelStatus !== 'pending')) {
-      // Hotel was requested but is invalid, pending, suspended, or not found.
-      // Strict isolation: NEVER fall back to another hotel's menu!
-      return {
-        table:          { id: tableId, name: `Table ${tableId || '1'}` },
-        theme_config:   resolved.themeConfig || null,
-        themeConfig:    resolved.themeConfig || null,
-        dishes:         [],
-        hotelId:        resolved.hotelId || null,
-        hotelName:      resolved.hotelName || null,
-        hotelStatus:    resolved.hotelStatus || 'unknown',
-        subdomain:      resolved.subdomain || null,
-        menuId:         resolved.menuId || null,
-        currency:       resolved.currency || 'INR',
-        phone:          resolved.phone || null,
-        contactEmail:   resolved.contactEmail || null,
-        operatingHours: resolved.operatingHours || null,
-        address:        resolved.address || null,
-        branch:         resolved.branch || null,
-        coordinates:    resolved.coordinates || null,
-        error:          resolved.error,
-      };
-    }
+  const unavailable = (error, hotelStatus = 'unknown') => ({
+    table, theme_config: null, dishes: [], hotelName: null, hotelStatus, menuId: null, error,
+  });
 
-    // Cryptographic menu_id check: if URL supplied explicitMenuId, it MUST match hotel.menu_id
-    const isExplicitMenuIdUuid = uuidPattern.test(explicitMenuId || '');
-    if (isExplicitMenuIdUuid && resolved.menuId && resolved.menuId.toLowerCase() !== explicitMenuId.toLowerCase()) {
-      return {
-        table:          { id: tableId, name: `Table ${tableId || '1'}` },
-        theme_config:   null,
-        dishes:         [],
-        hotelName:      resolved.hotelName || null,
-        hotelStatus:    resolved.hotelStatus || 'unknown',
-        menuId:         null,
-        currency:       'INR',
-        phone:          null,
-        contactEmail:   null,
-        operatingHours: null,
-        error:          'Security notice: This menu ID does not match the hotel.',
-      };
-    }
-
-    hotelId        = resolved.hotelId;
-    hotelName      = resolved.hotelName;
-    hotelStatus    = resolved.hotelStatus;
-    subdomain      = resolved.subdomain;
-    menuId         = resolved.menuId || explicitMenuId;
-    themeConfig    = resolved.themeConfig;
-    currency       = resolved.currency || 'INR';
-    phone          = resolved.phone || null;
-    contactEmail   = resolved.contactEmail || null;
-    operatingHours = resolved.operatingHours || null;
-    address        = resolved.address || null;
-    branch         = resolved.branch || null;
-    coordinates    = resolved.coordinates || null;
+  // A hotel named in the link must be an ID; never fall back to another hotel.
+  const id = hotelTarget ? sanitizeUuid(hotelTarget) : explicitMenuId || tableIdAsUuid;
+  if (!id) {
+    return unavailable(hotelTarget ? 'Hotel not found.' : 'No hotel specified. Please scan the QR code printed on your dining table.');
   }
 
-  // ── Step A2: Resolve hotel strictly from explicitMenuId or UUID route parameter ──
-  const isTableIdUuid = uuidPattern.test(tableId || '');
-  const candidateMenuOrHotelId = explicitMenuId || (isTableIdUuid ? tableId : null);
-  let resolvedFromCandidateUuid = false;
+  const { data, error } = await supabase.rpc('get_guest_menu', { p_id: id });
+  // Thrown, not returned: a result is cached and would replace a menu on screen.
+  if (error) throw new Error(`get_guest_menu: ${error.message}`);
+  if (!data) return unavailable('Hotel not found.');
 
-  if (!hotelId && candidateMenuOrHotelId) {
-    const { data: hotelByMenu, error: menuErr } = await selectHotel((cols) => supabase
-      .from('hotels')
-      .select(cols)
-      .or(`menu_id.eq.${candidateMenuOrHotelId},id.eq.${candidateMenuOrHotelId}`)
-      .maybeSingle());
-
-    if (!menuErr && hotelByMenu) {
-      if (hotelByMenu.status !== 'verified' && (!isPreview || hotelByMenu.status !== 'pending')) {
-        return {
-          table:          { id: tableId, name: `Table ${tableId || '1'}` },
-          theme_config:   hotelByMenu.theme_config || null,
-          themeConfig:    hotelByMenu.theme_config || null,
-          dishes:         [],
-          hotelId:        hotelByMenu.id,
-          hotelName:      hotelByMenu.name || null,
-          hotelStatus:    hotelByMenu.status || 'unknown',
-          subdomain:      hotelByMenu.subdomain,
-          menuId:         hotelByMenu.menu_id,
-          currency:       hotelByMenu.currency || 'INR',
-          phone:          hotelByMenu.phone || null,
-          contactEmail:   hotelByMenu.contact_email || null,
-          operatingHours: hotelByMenu.operating_hours || null,
-          address:        hotelByMenu.address || null,
-          branch:         hotelByMenu.branch || null,
-          coordinates:    hotelByMenu.coordinates || null,
-          error:          `This hotel's menu is currently not accessible (status: ${hotelByMenu.status}).`,
-        };
-      }
-      hotelId        = hotelByMenu.id;
-      hotelName      = hotelByMenu.name;
-      hotelStatus    = hotelByMenu.status;
-      subdomain      = hotelByMenu.subdomain;
-      menuId         = hotelByMenu.menu_id;
-      themeConfig    = hotelByMenu.theme_config;
-      currency       = hotelByMenu.currency || 'INR';
-      phone          = hotelByMenu.phone || null;
-      contactEmail   = hotelByMenu.contact_email || null;
-      operatingHours = hotelByMenu.operating_hours || null;
-      address        = hotelByMenu.address || null;
-      branch         = hotelByMenu.branch || null;
-      coordinates    = hotelByMenu.coordinates || null;
-      if (tableId === candidateMenuOrHotelId) {
-        resolvedFromCandidateUuid = true;
-      }
-    }
+  const { hotel, dishes } = data;
+  if (hotel.status !== 'verified' && !(isPreview && hotel.status === 'pending')) {
+    return unavailable(`This hotel's menu is currently not accessible (status: ${hotel.status}).`, hotel.status);
   }
-
-  // ── Step B: Resolve table and cross-check tenant & menu ownership ─────────
-  let table = resolvedFromCandidateUuid ? { id: '1', name: 'Table 1' } : null;
-  const isTableUuid = isTableIdUuid;
-
-  if (!resolvedFromCandidateUuid && tableId && tableId !== '1') {
-    try {
-      let tableQuery = supabase.from('tables').select('id, hotel_id, menu_id, name, qr_url');
-      if (isTableUuid) {
-        tableQuery = tableQuery.eq('id', tableId);
-      } else {
-        const label = sanitizeTableLabel(tableId);
-        // Exact (case-insensitive) match only; invalid labels match nothing.
-        tableQuery = label
-          ? tableQuery.ilike('name', `Table ${label}`).limit(1)
-          : tableQuery.eq('id', '00000000-0000-0000-0000-000000000000');
-      }
-
-      const { data: tableRows, error: tableError } = await tableQuery.limit(1);
-      if (!tableError && tableRows?.[0]) {
-        table = tableRows[0];
-      }
-    } catch (_) {
-      // Table relation may not exist if platform has switched to single hotel QR
-    }
-  }
-
-  // If table exists and we already have hotelId, verify IDOR ownership
-  if (table && hotelId) {
-    if (table.hotel_id !== hotelId) {
-      console.warn('[guest/supabaseClient] Cross-hotel table mismatch detected.', {
-        tableHotelId: table.hotel_id,
-        targetHotelId: hotelId
-      });
-      return {
-        table:        { id: tableId, name: `Table ${tableId || '1'}` },
-        theme_config: null,
-        dishes:       [],
-        hotelName:    null,
-        hotelStatus:  'unknown',
-        menuId:       null,
-        error:        'Security notice: This table QR code does not belong to the selected hotel.',
-      };
-    }
-  }
-
-  // Verify table is bound to the correct menu_id
-  if (table && menuId && table.menu_id && table.menu_id !== menuId) {
-    console.warn('[guest/supabaseClient] Table menu_id mismatch detected.', {
-      tableMenuId: table.menu_id,
-      targetMenuId: menuId
-    });
-    return {
-      table:        { id: tableId, name: `Table ${tableId || '1'}` },
-      theme_config: null,
-      dishes:       [],
-      hotelName:    null,
-      hotelStatus:  'unknown',
-      menuId:       null,
-      error:        'Security notice: This table QR code does not belong to the specified menu.',
-    };
-  }
-
-  // If no hotel was specified in URL, but the table QR code has a valid UUID
-  if (!hotelId && table?.hotel_id) {
-    const resolvedFromTable = await resolveHotel(table.hotel_id);
-    if (resolvedFromTable.error) {
-      return {
-        table:        table,
-        theme_config: null,
-        dishes:       [],
-        hotelName:    resolvedFromTable.hotelName || null,
-        hotelStatus:  resolvedFromTable.hotelStatus || 'unknown',
-        menuId:       null,
-        error:        resolvedFromTable.error,
-      };
-    }
-    hotelId     = resolvedFromTable.hotelId;
-    hotelName   = resolvedFromTable.hotelName;
-    hotelStatus = resolvedFromTable.hotelStatus;
-    subdomain   = resolvedFromTable.subdomain;
-    menuId      = resolvedFromTable.menuId || table.menu_id;
-    themeConfig = resolvedFromTable.themeConfig;
-  }
-
-  // Strict Fail-Closed Guard:
-  // If we STILL do not have a verified hotelId, DO NOT SHOW ANY DISHES.
-  // Never query random hotels or fall back to localStorage.
-  if (!hotelId) {
-    return {
-      table:        { id: tableId || '1', name: `Table ${tableId || '1'}` },
-      theme_config: null,
-      dishes:       [],
-      hotelName:    null,
-      hotelStatus:  'unknown',
-      menuId:       null,
-      error:        'No hotel specified. Please scan the QR code printed on your dining table.',
-    };
-  }
-
-  // ── Step C: Fetch dishes strictly scoped to hotelId & menuId ─────────────
-  let dishesQuery = supabase
-    .from('dishes')
-    .select('*')
-    .eq('hotel_id', hotelId)
-    .is('deleted_at', null);
-
-  if (menuId) {
-    dishesQuery = dishesQuery.eq('menu_id', menuId);
-  }
-
-  const { data: dishes, error: dishesError } = await dishesQuery
-    .order('category')
-    .order('name')
-    .limit(1000);
-
-  if (dishesError) {
-    console.error('[guest/supabaseClient] dishes fetch error:', dishesError.message);
-    return {
-      table:        table ?? { id: tableId, name: `Table ${tableId || '1'}` },
-      theme_config: themeConfig,
-      dishes:       [],
-      hotelName,
-      menuId,
-      error:        dishesError.message,
-    };
+  if (hotelTarget && explicitMenuId && hotel.menu_id && hotel.menu_id !== explicitMenuId) {
+    return unavailable('Security notice: This menu ID does not match the hotel.', hotel.status);
   }
 
   return {
-    hotelId,
-    subdomain,
-    menuId,
-    hotelName,
-    hotelStatus,
-    theme_config: themeConfig,
-    currency,
-    phone,
-    contactEmail,
-    operatingHours,
-    address,
-    branch,
-    coordinates,
-    table: table || { id: tableId || '1', name: `Table ${tableId || '1'}` },
-    dishes: (dishes || [])
-      .filter((dish) => !dish.is_suspended)
-      .map((dish) => ({
-        ...dish,
-        tag: dish.veg ? 'Veg' : 'Non-veg',
-        image: dish.thumbnail_url || (Array.isArray(dish.gallery_urls) && dish.gallery_urls[0]) || '🍽️'
-      })),
+    hotelId:        hotel.id,
+    subdomain:      hotel.subdomain,
+    menuId:         hotel.menu_id,
+    hotelName:      hotel.name,
+    hotelStatus:    hotel.status,
+    theme_config:   hotel.theme_config,
+    currency:       hotel.currency || 'INR',
+    phone:          hotel.phone || null,
+    contactEmail:   hotel.contact_email || null,
+    operatingHours: hotel.operating_hours || null,
+    address:        hotel.address || null,
+    branch:         hotel.branch || null,
+    coordinates:    hotel.coordinates || null,
+    table,
+    dishes: dishes.map((dish) => ({
+      ...dish,
+      tag: dish.veg ? 'Veg' : 'Non-veg',
+      image: dish.thumbnail_url || (Array.isArray(dish.gallery_urls) && dish.gallery_urls[0]) || '🍽️'
+    })),
     error: ''
   };
 }
