@@ -67,6 +67,7 @@ export function analyticsConfigured() {
 // ── Loader ───────────────────────────────────────────────────────────────────
 
 let loadPromise = null;
+let openHotelId = null; // the hotel whose menu is open on this page
 
 function sdk() {
   return typeof window !== 'undefined' ? window.Spreelytics : undefined;
@@ -116,8 +117,10 @@ export function initAnalytics() {
 /** Cookie banner → "Accept": move this visitor onto the first-party cookie. */
 export function onConsentAccepted() {
   if (!analyticsAllowed()) return;
-  loadSpreelytics().then((s) => {
-    try { s?.allowCookies?.(); } catch (_) { /* ignore */ }
+  // This visit began before the guest accepted, so it was not remembered yet.
+  if (openHotelId) markHotelSeen(openHotelId);
+  loadSpreelytics().then(() => {
+    try { sdk()?.allowCookies?.(); } catch (_) { /* ignore */ }
   });
 }
 
@@ -174,10 +177,13 @@ function markHotelSeen(hotelId) {
 
 async function track(event, properties) {
   if (!analyticsAllowed()) return;
-  const s = await loadSpreelytics();
-  // Re-check: the guest may have declined while the script was loading.
-  if (!s?.track || !analyticsAllowed()) return;
-  s.track(event, properties);
+  if (!(await loadSpreelytics())) return;
+  // The loader's placeholder is replaced by the real script, so always use the
+  // current one; push() waits until it is ready, where track() would be dropped.
+  sdk()?.push(() => {
+    // Re-check: the guest may have declined while the script was loading.
+    if (analyticsAllowed()) sdk().track(event, properties);
+  });
 }
 
 // ── Public API (same names the pages already call) ───────────────────────────
@@ -188,6 +194,7 @@ async function track(event, properties) {
  */
 export async function logSiteVisit(hotelId) {
   if (!hotelId || !analyticsAllowed()) return;
+  openHotelId = String(hotelId);
   try {
     if (recentlyLogged(`ar_visit_${hotelId}`)) return;
     const returning = markHotelSeen(String(hotelId));
