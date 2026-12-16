@@ -191,6 +191,8 @@ export default function Menu() {
   const headerData = themeConfig?.headerData || {};
   const headerTitle = headerData.title || hotelName || 'Hotel Name';
   const headerSubtitle = headerData.subtitle || themeConfig?.description || themeConfig?.tagline || (isAdminPreview ? 'Add your hotel description from the admin dashboard' : '');
+  // No such hotel, no hotel in the link, or the menu could not be loaded.
+  const notFound = !hotelStatus || hotelStatus === 'unknown';
   const showDemoDishes = isAdminPreview && !loading && dishes.length === 0 && !loadError;
   const visibleDishes = showDemoDishes ? DEMO_DISHES : dishes;
 
@@ -590,7 +592,7 @@ export default function Menu() {
                 placeItems: 'center',
                 fontSize: '32px'
               }}>
-                {hotelStatus === 'suspended' ? '🚫' : '⏳'}
+                {hotelStatus === 'suspended' ? '🚫' : notFound ? '🔍' : '⏳'}
               </div>
             )}
 
@@ -610,7 +612,7 @@ export default function Menu() {
                 borderRadius: '999px',
                 marginBottom: '8px'
               }}>
-                {hotelStatus === 'suspended' ? 'Menu Suspended' : hotelStatus === 'verified' ? '✨ Menu Updating' : '⏳ Menu Under Approval'}
+                {hotelStatus === 'suspended' ? 'Menu Suspended' : notFound ? 'Menu Not Available' : hotelStatus === 'verified' ? '✨ Menu Updating' : '⏳ Menu Under Approval'}
               </span>
               <h2 style={{ fontSize: '22px', fontWeight: 700, margin: '4px 0 6px', fontFamily: 'var(--font-serif)', color: 'var(--text)' }}>
                 {hotelName || 'Hotel Dining Menu'}
@@ -625,6 +627,8 @@ export default function Menu() {
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, lineHeight: 1.6, maxWidth: '340px' }}>
               {hotelStatus === 'suspended'
                 ? 'This digital menu is temporarily offline. Please contact restaurant management for assistance.'
+                : notFound
+                ? loadError
                 : hotelStatus === 'verified'
                 ? (loadError || 'Our culinary team is currently updating the digital menu. Please check back in a few moments or ask your dining attendant.')
                 : 'We are currently preparing our digital dining menu and undergoing verification with management. Our full live menu, table ordering, and 3D WebAR culinary previews will be available here as soon as approval is complete.'}
@@ -672,9 +676,11 @@ export default function Menu() {
               </div>
             )}
 
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-              This page automatically checks for approval every few seconds.
-            </span>
+            {!notFound && (
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                This page automatically checks for approval every few seconds.
+              </span>
+            )}
           </div>
         ) : (
           <>

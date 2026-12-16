@@ -40,7 +40,6 @@ export default function ARView() {
 
   const [dish, setDish] = useState(null);
   useDocumentTitle(dish?.name ? `AR View: ${dish.name}` : 'AR View');
-  const [table, setTable] = useState(null);
   const [hotelId, setHotelId] = useState(null);
   const [currentMenuId, setCurrentMenuId] = useState(explicitMenuId || '');
 
@@ -76,7 +75,6 @@ export default function ARView() {
       const dishesList = Array.isArray(data?.dishes) ? data.dishes : [];
       const foundDish = dishesList.find((d) => String(d.id) === String(dishId)) || (!dishId ? dishesList[0] : null);
       setDish(foundDish || { id: dishId, name: 'Dish', model_glb_url: null });
-      setTable(data?.table || { id: tableId || '1', name: `Table ${tableId || '1'}` });
     }).catch((err) => {
       if (!isMounted) return;
       console.warn('[ARView] fetchGuestMenu error:', err);

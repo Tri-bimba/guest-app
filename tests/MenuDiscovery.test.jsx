@@ -143,8 +143,17 @@ describe('Guest Menu Discovery Suite (TC-GST-001 to TC-GST-025)', () => {
   });
 
   test('TC-GST-013: Renders message when menu not found', async () => {
-    supabaseClient.fetchGuestMenu.mockResolvedValueOnce({ hotel: null, dishes: [] });
+    supabaseClient.fetchGuestMenu.mockResolvedValueOnce({ hotelStatus: 'unknown', dishes: [], error: 'Hotel not found.' });
     render(<BrowserRouter><Menu /></BrowserRouter>);
+    expect(await screen.findByText('Hotel not found.')).toBeInTheDocument();
+    expect(screen.getByText('Menu Not Available')).toBeInTheDocument();
+    expect(screen.queryByText(/Under Approval/)).toBeNull();
+  });
+
+  test('A hotel waiting for approval still shows the approval message', async () => {
+    supabaseClient.fetchGuestMenu.mockResolvedValueOnce({ hotelStatus: 'pending', dishes: [], error: 'Not accessible.' });
+    render(<BrowserRouter><Menu /></BrowserRouter>);
+    expect(await screen.findByText(/Under Approval/)).toBeInTheDocument();
   });
 
   test('TC-GST-014: Falls back to mock data in local offline demo', async () => {
