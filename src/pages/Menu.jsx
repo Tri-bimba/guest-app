@@ -65,7 +65,7 @@ function isImageUrl(str) {
 function SkeletonDishCard() {
   return (
     <div style={{ background: '#FFFFFF', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border)', boxShadow: 'var(--shadow-royal)' }}>
-      <div className="skeleton" style={{ height: '180px', borderRadius: 0 }} />
+      <div className="skeleton" style={{ height: '200px', borderRadius: 0 }} />
       <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <div className="skeleton" style={{ height: '18px', width: '65%' }} />
         <div className="skeleton" style={{ height: '14px', width: '85%' }} />
@@ -365,8 +365,16 @@ export default function Menu() {
           .guest-dish-grid { display: grid; gap: 18px; grid-template-columns: 1fr; }
           @media (min-width: 640px) { .guest-dish-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
           @media (min-width: 980px) { .guest-dish-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-          .guest-filter-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+          .guest-filter-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-top: 2px; }
           .guest-filter-row::-webkit-scrollbar { display: none; }
+          .guest-menu-shell button, .guest-menu-shell a, .guest-menu-shell input { touch-action: manipulation; }
+          .guest-filter-row > button { min-height: 42px; }
+          .guest-menu-shell [role="tablist"] button { min-height: 44px; }
+          .guest-dish-card { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+          @media (hover: hover) { .guest-dish-card:hover { transform: translateY(-4px); border-color: var(--gold) !important; box-shadow: var(--shadow-float) !important; } }
+          .guest-dish-card:active { transform: scale(.985); }
+          .guest-menu-shell a:focus-visible, .guest-menu-shell button:focus-visible, .guest-menu-shell input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+          @media (prefers-reduced-motion: reduce) { .guest-dish-card { transition: none; } .guest-dish-card:hover, .guest-dish-card:active { transform: none; } }
         `}</style>
 
         {/* BEGIN: Heritage Luxury Header */}
@@ -689,14 +697,14 @@ export default function Menu() {
               <div style={{
                 position: 'relative',
                 background: '#FFFFFF',
-                borderRadius: '14px',
+                borderRadius: '16px',
                 border: '1px solid var(--border)',
                 boxShadow: 'var(--shadow-royal)',
                 display: 'flex',
                 alignItems: 'center',
-                padding: '3px'
+                padding: '4px'
               }}>
-                <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', fontSize: '14px', color: '#A39285', pointerEvents: 'none' }}>
+                <span style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', fontSize: '16px', color: '#A39285', pointerEvents: 'none' }}>
                   🔍
                 </span>
                 <input
@@ -712,11 +720,11 @@ export default function Menu() {
                   placeholder="Search menu, dishes, ingredients, or spices..."
                   style={{
                     width: '100%',
-                    padding: '10px 36px 10px 38px',
+                    padding: '13px 40px 13px 44px',
                     borderRadius: '12px',
                     border: 'none',
                     background: 'transparent',
-                    fontSize: '12px',
+                    fontSize: '16px',
                     color: 'var(--text, #1E140E)',
                     outline: 'none',
                     fontFamily: 'var(--font-sans)'
@@ -785,12 +793,12 @@ export default function Menu() {
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: '6px',
-                        padding: '7px 12px',
+                        padding: '10px 12px',
                         borderRadius: '9px',
                         background: active ? 'var(--primary, #1E140E)' : 'transparent',
                         color: active ? '#FAF6EE' : 'var(--text-secondary, #4A3B32)',
                         border: 'none',
-                        fontSize: '12px',
+                        fontSize: '13px',
                         fontWeight: active ? 600 : 500,
                         letterSpacing: '0.02em',
                         cursor: 'pointer',
@@ -829,12 +837,12 @@ export default function Menu() {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '5px',
-                        padding: '5px 11px',
+                        padding: '8px 14px',
                         borderRadius: '999px',
                         border: active ? `1px solid ${opt.dot}` : '1px solid var(--border)',
                         background: active ? (opt.id === 'veg' ? '#E8F3EE' : '#F6EEE8') : '#FFFFFF',
                         color: active ? opt.dot : '#4A3B32',
-                        fontSize: '11px',
+                        fontSize: '12px',
                         fontWeight: active ? 700 : 500,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap'
@@ -854,12 +862,12 @@ export default function Menu() {
                   onClick={() => setJainOnly(v => !v)}
                   style={{
                     flexShrink: 0,
-                    padding: '5px 11px',
+                    padding: '8px 14px',
                     borderRadius: '999px',
                     border: jainOnly ? '1px solid var(--gold, #C59A58)' : '1px solid var(--border)',
                     background: jainOnly ? 'var(--gold-subtle, #FFF8E7)' : '#FFFFFF',
                     color: jainOnly ? 'var(--gold-dark, #9F7534)' : '#4A3B32',
-                    fontSize: '11px',
+                    fontSize: '12px',
                     fontWeight: jainOnly ? 600 : 500,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap'
@@ -885,12 +893,12 @@ export default function Menu() {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '4px',
-                        padding: '5px 11px',
+                        padding: '8px 14px',
                         borderRadius: '999px',
                         border: active ? '1px solid #C2410C' : '1px solid var(--border)',
                         background: active ? '#FFF1E8' : '#FFFFFF',
                         color: active ? '#9A3412' : '#4A3B32',
-                        fontSize: '11px',
+                        fontSize: '12px',
                         fontWeight: active ? 700 : 500,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
@@ -931,7 +939,7 @@ export default function Menu() {
 
             {/* Results count indicator when searching or filtering */}
             {!loading && (query || filtersActive || viewMode === 'ar') && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', color: '#6E5D53', margin: '4px 20px 10px', fontWeight: 500 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '13px', color: '#6E5D53', margin: '4px 20px 10px', fontWeight: 500 }}>
                 <span>
                   Showing {filteredDishes.length} {filteredDishes.length === 1 ? 'dish' : 'dishes'}
                   {viewMode === 'ar' ? ' with 3D AR' : ''}
@@ -1025,13 +1033,13 @@ export default function Menu() {
                   return (
                     <article
                       key={dish.id || dish.name}
+                      className="guest-dish-card"
                       style={{
                         background: '#FFFFFF',
-                        borderRadius: '16px',
+                        borderRadius: '18px',
                         overflow: 'hidden',
                         boxShadow: 'var(--shadow-royal)',
                         border: '1px solid var(--border)',
-                        transition: 'transform 0.2s ease, box-shadow 0.2s ease',
                       }}
                     >
                       <Link
@@ -1042,7 +1050,7 @@ export default function Menu() {
                         {/* Visual Presentation Container */}
                         <div style={{
                           position: 'relative',
-                          height: '180px',
+                          height: '200px',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -1180,7 +1188,7 @@ export default function Menu() {
                             <div>
                               <h3 style={{
                                 margin: 0,
-                                fontSize: '17px',
+                                fontSize: '18px',
                                 fontWeight: 600,
                                 fontFamily: 'var(--font-serif)',
                                 color: 'var(--text, #1E140E)',
@@ -1192,16 +1200,16 @@ export default function Menu() {
                               {dish.description && dish.description !== 'Freshly added dish.' && (
                                 <p style={{
                                   margin: '5px 0 0',
-                                  fontSize: '12px',
+                                  fontSize: '13px',
                                   color: 'var(--text-muted, #6E5D53)',
-                                  lineHeight: 1.45
+                                  lineHeight: 1.5
                                 }}>
                                   {dish.description}
                                 </p>
                               )}
                             </div>
                             <div style={{
-                              fontSize: '18px',
+                              fontSize: '19px',
                               fontWeight: 700,
                               fontFamily: 'var(--font-serif)',
                               color: 'var(--text, #1E140E)',
