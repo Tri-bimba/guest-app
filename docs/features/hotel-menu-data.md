@@ -16,8 +16,8 @@
 
 ## How it works in plain English
 
-1. The app can identify a hotel from an explicit route/query value or a hostname subdomain. In local development, `?hotel=` can supply the hotel.
-2. Hotel identifiers are resolved as a UUID or validated subdomain. Only verified hotels are available to guest routes; preview mode can display a pending hotel's preview.
+1. The app identifies a hotel from the menu ID or hotel ID in the link.
+2. Only IDs (UUIDs) are accepted. Hotel names are refused, because anyone could guess them. Only verified hotels are available to guest routes; preview mode can display a pending hotel's preview.
 3. If a table is supplied, the app looks up the table and confirms it belongs to the selected hotel and menu. If the URL supplies both a hotel and menu ID, the IDs must agree.
 4. Dishes are queried using the resolved hotel ID and, when available, the menu ID. Deleted and suspended dishes are excluded.
 5. Results are reused from memory/session storage for a short cache window, and simultaneous requests for the same menu share one in-flight request.
