@@ -3,13 +3,13 @@ export default function PrivacyPolicy() {
     <div style={{ maxWidth: '720px', margin: '0 auto', padding: '40px 24px', fontFamily: 'system-ui, sans-serif', color: '#0f172a', lineHeight: 1.7 }}>
       <h1 style={{ fontSize: '28px', fontWeight: 800, marginBottom: '8px' }}>Privacy Policy</h1>
       <p style={{ color: '#64748b', marginTop: 0 }}>
-        Last updated: <strong>[DATE]</strong>
+        Last updated: <strong>16 December 2026</strong>
       </p>
 
       <hr style={{ margin: '24px 0', borderColor: '#e2e8f0' }} />
 
       <p>
-        <strong>[YOUR COMPANY NAME]</strong> ("we," "us," or "our") operates the AR hotel menu
+        <strong>Tribimba</strong> ("we," "us," or "our") operates the AR hotel menu
         platform (the "Service"). This Privacy Policy explains what data we collect from guests
         who use our digital menus, how we use it, and your rights regarding that data.
       </p>
@@ -57,7 +57,7 @@ export default function PrivacyPolicy() {
         <li>Request deletion of your session data.</li>
         <li>Object to data processing by declining analytics via the cookie consent banner.</li>
       </ul>
-      <p>To exercise these rights, contact us at: <strong>[SUPPORT EMAIL ADDRESS]</strong></p>
+      <p>To exercise these rights, contact us at: <strong>tribimbaofficial@gmail.com</strong></p>
 
       <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>5. Data Retention</h2>
       <p>
@@ -74,9 +74,9 @@ export default function PrivacyPolicy() {
       <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>7. Contact</h2>
       <p>
         If you have questions about this Privacy Policy, contact us at:<br />
-        <strong>[YOUR COMPANY NAME]</strong><br />
-        <strong>[ADDRESS]</strong><br />
-        <strong>[SUPPORT EMAIL ADDRESS]</strong>
+        <strong>Tribimba</strong><br />
+        <strong>Belgaum, Karnataka, India</strong><br />
+        <strong>tribimbaofficial@gmail.com</strong>
       </p>
 
       <hr style={{ margin: '32px 0', borderColor: '#e2e8f0' }} />
