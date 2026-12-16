@@ -7,6 +7,10 @@ import { logArView } from '../lib/analytics';
 import useDocumentTitle from '../lib/useDocumentTitle';
 import { goBackOr } from '../lib/goBack';
 
+// Quick Look, the iPhone/iPad AR viewer (iPads report themselves as Macs).
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 /**
  * ARView
  *
@@ -14,8 +18,9 @@ import { goBackOr } from '../lib/goBack';
  *   1. Fetch dish metadata.
  *   2. User clicks "View 3D" → pre-download the GLB with real-time progress %;
  *      the loader is just a percentage, with no background overlay (transparent).
- *   3. Once the model has fully downloaded, swap the loader for <model-viewer>
- *      pointed at the pre-fetched blob so the user never sees a second spinner.
+ *   3. Once the model has fully downloaded, swap the loader for <model-viewer>,
+ *      which reads it from the browser cache. It gets the real URL, not a blob:
+ *      Android's Scene Viewer is a separate app and cannot open blob: URLs.
  *   4. Models are authored in real-world dimensions, so no runtime scaling.
  *   5. Edge-case fallback: if <model-viewer> reports AR is unsupported on this
  *      device, request camera permission and render the model on top of the
@@ -42,7 +47,6 @@ export default function ARView() {
   // Model loading state machine: 'idle' → 'downloading' → 'ready' | 'error'
   const [loadState, setLoadState] = useState('idle');
   const [progress, setProgress] = useState(0);
-  const [modelBlobUrl, setModelBlobUrl] = useState('');
   const [loadError, setLoadError] = useState('');
 
   // Fallback camera-passthrough preview (used when native AR isn't supported)
@@ -101,9 +105,12 @@ export default function ARView() {
   const activeVariant = hasVariants ? (portionVariants[selectedPortionIdx] || portionVariants[0]) : null;
 
   const rawGlb  = hasVariants ? (activeVariant?.model_glb_url  || activeVariant?.model_url) : (dish?.model_glb_url  || dish?.model_url);
-  const rawUsdz = hasVariants ? (activeVariant?.model_usdz_url || activeVariant?.model_url) : (dish?.model_usdz_url || dish?.model_url);
+  // Dishes uploaded before .glb became required. Only iPhones can open a USDZ;
+  // without one, model-viewer makes it from the .glb.
+  const rawUsdz = hasVariants ? activeVariant?.model_usdz_url : dish?.model_usdz_url;
   const glbUrl  = (rawGlb  && rawGlb.trim()  && rawGlb  !== 'null' && rawGlb  !== 'undefined') ? rawGlb.trim()  : '';
-  const usdzUrl = (rawUsdz && rawUsdz.trim() && rawUsdz !== 'null' && rawUsdz !== 'undefined') ? rawUsdz.trim() : '';
+  const hasUsdz = Boolean(rawUsdz && rawUsdz.trim() && rawUsdz !== 'null' && rawUsdz !== 'undefined');
+  const usdzUrl = isIOS() && hasUsdz ? rawUsdz.trim() : '';
   const hasModel = Boolean(glbUrl || usdzUrl);
   arLogInfoRef.current = { hotelId, dishId: dish?.id || dishId };
   const dishImage = dish?.thumbnail_url || dish?.image;
@@ -111,10 +118,8 @@ export default function ARView() {
   // Reset loader when the active model source changes
   useEffect(() => {
     if (abortRef.current) { abortRef.current.abort(); abortRef.current = null; }
-    if (modelBlobUrl) { URL.revokeObjectURL(modelBlobUrl); }
     setLoadState('idle');
     setProgress(0);
-    setModelBlobUrl('');
     setLoadError('');
     setLivePreview(false);
     setArUnsupported(false);
@@ -136,7 +141,6 @@ export default function ARView() {
   // Cleanup on unmount
   useEffect(() => () => {
     if (abortRef.current) abortRef.current.abort();
-    if (modelBlobUrl) URL.revokeObjectURL(modelBlobUrl);
     if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -163,21 +167,17 @@ export default function ARView() {
       // No streaming body (very old browsers / opaque CORS) — fall back to a
       // single blob fetch with indeterminate progress (jump to 100 on done).
       if (!reader) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        setModelBlobUrl(url);
+        await res.blob();
         setProgress(100);
         setLoadState('ready');
         return;
       }
 
-      const chunks = [];
       let received = 0;
       let lastPct = -1;
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        chunks.push(value);
         received += value.byteLength;
         if (total > 0) {
           const pct = Math.min(99, Math.floor((received / total) * 100));
@@ -189,9 +189,6 @@ export default function ARView() {
         }
       }
 
-      const blob = new Blob(chunks, { type: 'model/gltf-binary' });
-      const url = URL.createObjectURL(blob);
-      setModelBlobUrl(url);
       setProgress(100);
       setLoadState('ready');
     } catch (err) {
@@ -223,12 +220,10 @@ export default function ARView() {
       // iOS Quick Look is an overlay → the window only blurs. A camera
       // permission prompt can also blur the window, so blur is trusted on
       // iOS only (WebXR sessions are counted via 'session-started' instead).
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
-        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const onHidden = () => { if (document.visibilityState === 'hidden') markArOpened(); };
       const onBlur = () => markArOpened();
       document.addEventListener('visibilitychange', onHidden);
-      if (isIOS) window.addEventListener('blur', onBlur, { once: true });
+      if (isIOS()) window.addEventListener('blur', onBlur, { once: true });
       handoffTimer = setTimeout(() => {
         document.removeEventListener('visibilitychange', onHidden);
         window.removeEventListener('blur', onBlur);
@@ -411,7 +406,9 @@ export default function ARView() {
           {dish.name} {hasVariants ? `(${activeVariant?.name})` : ''}
         </div>
         <div style={{ color: '#94a3b8', fontSize: '14px', maxWidth: '300px', lineHeight: 1.6, marginBottom: '20px' }}>
-          {hasVariants
+          {hasUsdz
+            ? '3D view for this dish is only available on iPhone for now.'
+            : hasVariants
             ? `3D AR model is not available for the "${activeVariant?.name}" portion yet.`
             : 'No 3D model available for this dish yet.'}
         </div>
@@ -503,7 +500,7 @@ export default function ARView() {
       <model-viewer
         ref={mvRef}
         key={`${dish.id}-${activeVariant?.id || activeVariant?.name || 'base'}`}
-        src={modelBlobUrl || glbUrl}
+        src={glbUrl || undefined}
         ios-src={usdzUrl || undefined}
         alt={dish.name}
         loading="eager"
