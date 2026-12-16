@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { loadGuestMenuData } from './mockData';
-import { sanitizeSubdomain, sanitizeTableLabel, sanitizeUuid } from './urlParams';
+import { sanitizeTableLabel, sanitizeUuid } from './urlParams';
 
 // ---------------------------------------------------------------------------
 // Supabase client — anon key only (public, read-only access to verified hotels)
@@ -12,51 +12,17 @@ export const supabase = supabaseUrl && supabaseAnonKey
   ? createClient(supabaseUrl, supabaseAnonKey)
   : null;
 
-// ---------------------------------------------------------------------------
-// Subdomain resolution
-//
-// Priority order:
-//   1. Hostname subdomain  — "bistro.yourdomain.com"  → slug = "bistro"
-//   2. ?hotel=<slug> query param  — for local dev where wildcard subdomains
-//      are not natively available on localhost
-//   3. URL path segment /menu/<tableId> is NOT used for hotel resolution;
-//      table.hotel_id is the cross-check source (see fetchGuestMenu).
-//
-// Returns null if no slug can be determined.
-// ---------------------------------------------------------------------------
-
-/** Known non-tenant hostnames that should not be parsed as subdomains */
-const BARE_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0']);
-
 /**
- * getHotelSubdomain()
- *
- * Extracts the leading subdomain from window.location.hostname, or checks ?hotel=
- * in the query string first for local development.
+ * The hotel id from the route, or from ?hotel=. Hotels are never looked up by
+ * name or web address: names are guessable, so only the hotel's own link works.
  */
-export function getHotelSubdomain(explicitSlugOrId) {
-  if (explicitSlugOrId && typeof explicitSlugOrId === 'string' && explicitSlugOrId.trim()) {
-    return explicitSlugOrId.trim().toLowerCase();
+export function getHotelParam(explicitId) {
+  if (explicitId && typeof explicitId === 'string' && explicitId.trim()) {
+    return explicitId.trim().toLowerCase();
   }
   if (typeof window === 'undefined') return null;
-
-  const { hostname, search } = window.location;
-
-  // 1. Check ?hotel=slug in the query string
-  const params = new URLSearchParams(search);
-  const hotelParam = params.get('hotel')?.trim().toLowerCase();
-  if (hotelParam) {
-    return hotelParam;
-  }
-
-  // 2. Check hostname subdomain (e.g. bistro.yourapp.com)
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname) || BARE_HOSTS.has(hostname)) return null;
-
-  const parts = hostname.split('.');
-  return parts.length > 2 && parts[0].toLowerCase() !== 'www' ? parts[0].toLowerCase() : null;
+  return new URLSearchParams(window.location.search).get('hotel')?.trim().toLowerCase() || null;
 }
-
-export const resolveSubdomain = getHotelSubdomain;
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -79,27 +45,21 @@ async function selectHotel(buildQuery) {
 }
 
 /**
- * resolveHotel(slugOrId)
- * Resolves hotel metadata strictly by UUID or subdomain slug.
+ * resolveHotel(id)
+ * Resolves hotel metadata strictly by UUID.
  * Fails closed if not found or if status is not 'verified'.
  */
-export async function resolveHotel(slugOrId) {
-  if (!supabase || !slugOrId) {
+export async function resolveHotel(id) {
+  if (!supabase || !id) {
     return { hotelId: null, hotelName: null, hotelStatus: null, subdomain: null, menuId: null, themeConfig: null, error: 'No hotel specified.' };
   }
 
-  const raw = String(slugOrId).trim().toLowerCase();
-  const isUuid = uuidPattern.test(raw);
-  // Only a UUID or a valid slug may reach the filter (no ilike wildcards).
-  const clean = isUuid ? raw : sanitizeSubdomain(raw);
+  const clean = sanitizeUuid(id);
   if (!clean) {
     return { hotelId: null, hotelName: null, hotelStatus: null, subdomain: null, menuId: null, themeConfig: null, error: 'Hotel not found.' };
   }
 
-  const { data, error } = await selectHotel((cols) => {
-    const q = supabase.from('hotels').select(cols);
-    return (isUuid ? q.eq('id', clean) : q.ilike('subdomain', clean)).maybeSingle();
-  });
+  const { data, error } = await selectHotel((cols) => supabase.from('hotels').select(cols).eq('id', clean).maybeSingle());
 
   if (error) {
     console.error('[guest/supabaseClient] resolveHotel error:', error.message);
@@ -107,7 +67,7 @@ export async function resolveHotel(slugOrId) {
   }
 
   if (!data) {
-    return { hotelId: null, hotelName: null, hotelStatus: null, subdomain: null, menuId: null, themeConfig: null, currency: 'INR', phone: null, contactEmail: null, operatingHours: null, address: null, branch: null, coordinates: null, error: `No hotel found matching "${slugOrId}".` };
+    return { hotelId: null, hotelName: null, hotelStatus: null, subdomain: null, menuId: null, themeConfig: null, currency: 'INR', phone: null, contactEmail: null, operatingHours: null, address: null, branch: null, coordinates: null, error: 'Hotel not found.' };
   }
 
   if (data.status !== 'verified') {
@@ -160,7 +120,7 @@ const guestMemCache = new Map();
 const guestInflight = new Map();
 
 function guestCacheKey(tableId, explicitHotel, explicitMenuId, isPreview) {
-  const hotel = getHotelSubdomain(explicitHotel) || '';
+  const hotel = getHotelParam(explicitHotel) || '';
   return `guest_menu_v2:${hotel}:${explicitMenuId || ''}:${tableId || '1'}:${isPreview ? 'p' : 'g'}`;
 }
 
@@ -208,7 +168,7 @@ async function fetchGuestMenuUncached(tableId, explicitHotel, rawExplicitMenuId,
   // URL-supplied menu id must be a UUID before it is used in any filter.
   const explicitMenuId = sanitizeUuid(rawExplicitMenuId);
 
-  const hotelTarget = getHotelSubdomain(explicitHotel);
+  const hotelTarget = getHotelParam(explicitHotel);
   let hotelId        = null;
   let hotelName      = null;
   let hotelStatus    = null;
@@ -223,7 +183,7 @@ async function fetchGuestMenuUncached(tableId, explicitHotel, rawExplicitMenuId,
   let branch         = null;
   let coordinates    = null;
 
-  // ── Step A: Resolve hotel from explicit identifier or subdomain ─────────
+  // ── Step A: Resolve hotel from explicit identifier ─────────
   if (hotelTarget) {
     const resolved = await resolveHotel(hotelTarget);
     if (resolved.error && (!isPreview || resolved.hotelStatus !== 'pending')) {
