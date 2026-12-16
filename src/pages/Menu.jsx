@@ -1071,26 +1071,16 @@ export default function Menu() {
                               flexDirection: 'column',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              background: 'radial-gradient(circle, #FAF4EC 0%, #EFE7D8 100%)',
-                              position: 'relative'
+                              background: 'linear-gradient(145deg, #FBF5EA 0%, #EEE1CC 100%)',
+                              position: 'relative',
+                              overflow: 'hidden'
                             }}>
-                              <div style={{
-                                width: '68px',
-                                height: '68px',
-                                borderRadius: '50%',
-                                background: 'rgba(197, 154, 88, 0.12)',
-                                border: '1px solid rgba(197, 154, 88, 0.35)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                marginBottom: '6px'
-                              }}>
-                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#9F7534" strokeWidth="1.3">
-                                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" fill="none" />
-                                  <circle cx="12" cy="12" r="5" stroke="#9F7534" strokeWidth="1.2" />
-                                </svg>
-                              </div>
-                              <span style={{ fontSize: '10px', letterSpacing: '0.15em', textTransform: 'uppercase', color: '#6E5D53', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
+                              <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(197,154,88,0.22) 1px, transparent 0)', backgroundSize: '16px 16px', opacity: 0.55 }} />
+                              <div style={{ position: 'absolute', top: '-45px', right: '-35px', width: '150px', height: '150px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(197,154,88,0.28), transparent 70%)' }} />
+                              <span style={{ position: 'relative', fontFamily: 'var(--font-serif)', fontSize: '68px', fontWeight: 600, lineHeight: 1, color: 'rgba(159,117,52,0.52)' }}>
+                                {(String(dish.name || '').trim().charAt(0) || '•').toUpperCase()}
+                              </span>
+                              <span style={{ position: 'relative', marginTop: '10px', fontSize: '9px', letterSpacing: '0.24em', textTransform: 'uppercase', color: 'rgba(110,93,83,0.72)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
                                 Photo coming soon
                               </span>
                             </div>
@@ -1242,31 +1232,46 @@ export default function Menu() {
                             </div>
                           )}
 
-                          {/* Action Button: Explore Food */}
+                          {/* Footer: context tag + view affordance */}
                           <div style={{
-                            paddingTop: '10px',
+                            paddingTop: '12px',
                             borderTop: '1px solid var(--border-subtle, #F2ECE1)',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'center'
+                            justifyContent: 'space-between',
+                            gap: '10px'
                           }}>
                             <span style={{
-                              width: '100%',
                               display: 'inline-flex',
                               alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '6px',
-                              padding: '8px 16px',
-                              background: '#1E140E',
-                              color: 'var(--gold-light, #E9D6B5)',
-                              borderRadius: '12px',
-                              fontSize: '12px',
+                              gap: '5px',
+                              fontSize: '11px',
                               fontWeight: 600,
-                              letterSpacing: '0.02em',
-                              boxShadow: '0 1px 3px rgba(30, 20, 14, 0.12)'
+                              color: hasModel ? 'var(--gold-dark, #9F7534)' : 'var(--text-muted, #6E5D53)'
                             }}>
-                              <span>Explore Food</span>
-                              <span style={{ color: 'var(--gold, #C59A58)' }}>→</span>
+                              {hasModel ? '📦 AR preview' : '🍽️ Tap to explore'}
+                            </span>
+                            <span style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              color: 'var(--text, #1E140E)'
+                            }}>
+                              View
+                              <span style={{
+                                width: '28px',
+                                height: '28px',
+                                borderRadius: '50%',
+                                background: '#1E140E',
+                                color: 'var(--gold-light, #E9D6B5)',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '14px',
+                                flexShrink: 0
+                              }}>→</span>
                             </span>
                           </div>
                         </div>
