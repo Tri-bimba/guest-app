@@ -16,7 +16,7 @@
 - **Lucide React** supplies the contact and clock icons.
 - **`Intl.NumberFormat`** formats prices through the shared currency formatter.
 - **Intersection Observer** is used by [`src/components/LazyImage.jsx`](../../src/components/LazyImage.jsx) to defer off-screen card images.
-- Supabase Realtime and browser online/visibility events let the screen refresh menu data when appropriate.
+- The menu refreshes every minute while it is open, and when the guest returns to the tab.
 
 ## How it works in plain English
 

@@ -12,14 +12,14 @@
 - **`@supabase/supabase-js`** connects to Supabase using `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 - **React** calls the shared data functions from the screens.
 - **URLSearchParams** and the URL path identify a hotel, menu, and table.
-- **sessionStorage** and an in-memory map cache menu results; Supabase Realtime can signal that data changed.
+- **sessionStorage** and an in-memory map cache menu results, and an open menu refreshes every minute.
 
 ## How it works in plain English
 
 1. The app identifies a hotel from the menu ID or hotel ID in the link.
 2. Only IDs (UUIDs) are accepted. Hotel names are refused, because anyone could guess them. Only verified hotels are available to guest routes; preview mode can display a pending hotel's preview.
-3. If a table is supplied, the app looks up the table and confirms it belongs to the selected hotel and menu. If the URL supplies both a hotel and menu ID, the IDs must agree.
-4. Dishes are queried using the resolved hotel ID and, when available, the menu ID. Deleted and suspended dishes are excluded.
+3. If the URL supplies both a hotel and menu ID, the IDs must agree.
+4. The database function `get_guest_menu` returns the hotel's public details and its dishes for one ID. Deleted and suspended dishes are excluded. Guests cannot read the `hotels` or `dishes` tables.
 5. Results are reused from memory/session storage for a short cache window, and simultaneous requests for the same menu share one in-flight request.
 6. With Supabase not configured, `loadGuestMenuData` reads locally stored demo/admin data and otherwise returns neutral demo dishes.
 

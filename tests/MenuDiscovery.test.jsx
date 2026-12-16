@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import Menu from '../src/pages/Menu';
 import * as supabaseClient from '../src/lib/supabaseClient';
@@ -64,6 +64,18 @@ describe('Guest Menu Discovery Suite (TC-GST-001 to TC-GST-025)', () => {
   test('TC-GST-002: Extracts query parameters hotel and tableId', async () => {
     render(<BrowserRouter><Menu /></BrowserRouter>);
     await waitFor(() => expect(screen.getByText('Sunset Bistro')).toBeInTheDocument());
+  });
+
+  test('A failed refresh keeps the menu on screen', async () => {
+    render(<BrowserRouter><Menu /></BrowserRouter>);
+    await waitFor(() => expect(screen.getByText('Paneer Butter Masala')).toBeInTheDocument());
+    const failure = Promise.reject(new Error('offline'));
+    supabaseClient.fetchGuestMenu.mockReturnValueOnce(failure);
+    window.dispatchEvent(new CustomEvent('hotel-menu-data-updated'));
+    await waitFor(() => expect(supabaseClient.fetchGuestMenu).toHaveBeenCalledTimes(2));
+    await act(async () => { await failure.catch(() => {}); });
+    expect(screen.getByText('Paneer Butter Masala')).toBeInTheDocument();
+    expect(screen.queryByText(/Unable to load menu/)).not.toBeInTheDocument();
   });
 
   test('TC-GST-003: Formats hero banner style with background image or gradient', async () => {
