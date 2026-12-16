@@ -18,6 +18,7 @@ beforeEach(() => {
     init: jest.fn(),
     track: jest.fn(),
     allowCookies: jest.fn(),
+    push: jest.fn((callback) => callback()),
   };
   window.Spreelytics = sdk;
   document.head.querySelectorAll('script[src*="spreelytics"]').forEach((s) => s.remove());
@@ -76,6 +77,16 @@ test('accepted: cookies allowed and a second visit is marked returning', async (
   expect(sdk.track).toHaveBeenLastCalledWith('menu_view', { hotel_id: 'hotel-2', returning: 'true' });
 });
 
+test('accepting the banner during a first visit makes the next visit returning', async () => {
+  await analytics.logSiteVisit('hotel-8');
+  expect(localStorage.getItem('guest_seen_hotels')).toBeNull();
+  localStorage.setItem('cookie_consent', 'accepted');
+  analytics.onConsentAccepted();
+  sessionStorage.clear();
+  await analytics.logSiteVisit('hotel-8');
+  expect(sdk.track).toHaveBeenLastCalledWith('menu_view', { hotel_id: 'hotel-8', returning: 'true' });
+});
+
 test('accepting the banner moves the visitor onto the cookie', async () => {
   localStorage.setItem('cookie_consent', 'accepted');
   analytics.onConsentAccepted();
@@ -94,6 +105,24 @@ test('dish and AR views carry hotel_id and dish_id', async () => {
   await analytics.logArView('hotel-5', 'dish-9');
   expect(sdk.track).toHaveBeenCalledWith('dish_view', { hotel_id: 'hotel-5', dish_id: 'dish-9' });
   expect(sdk.track).toHaveBeenCalledWith('ar_view', { hotel_id: 'hotel-5', dish_id: 'dish-9' });
+});
+
+// Spreelytics' loader is a placeholder that the real script replaces; calls on
+// the old placeholder after the swap are lost.
+test('events go to the real script after it replaces the placeholder', async () => {
+  localStorage.setItem('cookie_consent', 'accepted');
+  analytics.initAnalytics();
+  const waiting = [];
+  const real = { track: jest.fn(), allowCookies: jest.fn(), push: (callback) => waiting.push(callback) };
+  window.Spreelytics = real;
+  await analytics.logSiteVisit('hotel-7');
+  analytics.onConsentAccepted();
+  await new Promise((r) => setTimeout(r, 0));
+  expect(real.track).not.toHaveBeenCalled(); // the script drops events until it is ready
+  waiting.forEach((callback) => callback());
+  expect(real.track).toHaveBeenCalledWith('menu_view', { hotel_id: 'hotel-7', returning: 'false' });
+  expect(real.allowCookies).toHaveBeenCalled();
+  expect(sdk.track).not.toHaveBeenCalled();
 });
 
 test('without a client key nothing is loaded', async () => {
