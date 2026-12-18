@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Clock, Phone, Mail, BookOpen, Box } from 'lucide-react';
+import { Clock, Phone, Mail } from 'lucide-react';
 import { DEMO_DISHES } from '../lib/mockData';
 import { fetchGuestMenu, peekGuestMenu } from '../lib/supabaseClient';
 import { formatCurrency } from '../lib/formatters';
@@ -832,19 +832,18 @@ export default function Menu() {
             <section aria-label="Menu view and filters" style={{ marginTop: '16px', padding: '0 20px' }}>
               {/* All Dishes vs AR Live (dishes that have a 3D model) */}
               <div role="tablist" aria-label="Menu view" style={{
-                background: 'var(--bg-muted, #F4EFE6)',
-                padding: '4px',
-                borderRadius: '14px',
+                background: 'rgba(235, 227, 213, 0.6)',
+                padding: '3px',
+                borderRadius: '12px',
                 display: 'flex',
                 alignItems: 'center',
                 border: '1px solid var(--border)',
-                marginBottom: '12px',
-                maxWidth: '520px',
-                boxShadow: 'inset 0 1px 2px rgba(30,20,14,0.05)'
+                marginBottom: '10px',
+                maxWidth: '520px'
               }}>
                 {[
-                  { id: 'all', icon: <BookOpen size={15} strokeWidth={2.2} />, label: 'All Dishes', count: visibleDishes.length },
-                  { id: 'ar', icon: <Box size={15} strokeWidth={2.2} />, label: 'AR Live', count: arDishCount },
+                  { id: 'all', icon: '📖', label: 'All Dishes', count: visibleDishes.length },
+                  { id: 'ar', icon: '📦', label: 'AR Live', count: arDishCount },
                 ].map((opt) => {
                   const active = viewMode === opt.id;
                   return (
@@ -861,21 +860,21 @@ export default function Menu() {
                         justifyContent: 'center',
                         gap: '6px',
                         padding: '10px 12px',
-                        borderRadius: '10px',
+                        borderRadius: '9px',
                         background: active ? 'var(--primary, #1E140E)' : 'transparent',
                         color: active ? '#FAF6EE' : 'var(--text-secondary, #4A3B32)',
                         border: 'none',
                         fontSize: '13px',
                         fontWeight: active ? 600 : 500,
-                        letterSpacing: '0.01em',
+                        letterSpacing: '0.02em',
                         cursor: 'pointer',
-                        boxShadow: active ? '0 2px 6px rgba(30, 20, 14, 0.22)' : 'none',
-                        transition: 'all 0.18s ease'
+                        boxShadow: active ? '0 1px 3px rgba(30, 20, 14, 0.15)' : 'none',
+                        transition: 'all 0.15s ease'
                       }}
                     >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', color: active ? 'var(--gold-light, #E9D6B5)' : 'var(--gold-dark, #9F7534)' }}>{opt.icon}</span>
+                      <span>{opt.icon}</span>
                       <span>{opt.label}</span>
-                      <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 7px', borderRadius: '999px', background: active ? 'rgba(250,246,238,0.18)' : 'var(--gold-subtle, #FFF8E7)', color: active ? 'var(--gold-light, #E9D6B5)' : 'var(--gold-dark, #9F7534)' }}>
+                      <span style={{ fontSize: '10px', fontWeight: 700, padding: '0 6px', borderRadius: '999px', background: active ? 'rgba(250,246,238,0.18)' : 'rgba(197, 154, 88, 0.25)' }}>
                         {opt.count}
                       </span>
                     </button>
@@ -912,9 +911,7 @@ export default function Menu() {
                         fontSize: '12px',
                         fontWeight: active ? 700 : 500,
                         cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        boxShadow: active ? '0 2px 6px rgba(30,20,14,0.10)' : 'none',
-                        transition: 'background .15s ease, border-color .15s ease, box-shadow .15s ease'
+                        whiteSpace: 'nowrap'
                       }}
                     >
                       <span style={{ width: '10px', height: '10px', border: `1px solid ${opt.dot}`, borderRadius: '2px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#fff' }}>
@@ -937,11 +934,9 @@ export default function Menu() {
                     background: jainOnly ? 'var(--gold-subtle, #FFF8E7)' : '#FFFFFF',
                     color: jainOnly ? 'var(--gold-dark, #9F7534)' : '#4A3B32',
                     fontSize: '12px',
-                    fontWeight: jainOnly ? 700 : 500,
+                    fontWeight: jainOnly ? 600 : 500,
                     cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    boxShadow: jainOnly ? '0 2px 6px rgba(30,20,14,0.10)' : 'none',
-                    transition: 'background .15s ease, border-color .15s ease, box-shadow .15s ease'
+                    whiteSpace: 'nowrap'
                   }}
                 >
                   🙏 Jain{jainOnly ? ' ✓' : ''}
@@ -974,9 +969,7 @@ export default function Menu() {
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
                         minWidth: '64px',
-                        justifyContent: 'center',
-                        boxShadow: active ? '0 2px 6px rgba(30,20,14,0.10)' : 'none',
-                        transition: 'background .15s ease, border-color .15s ease, box-shadow .15s ease'
+                        justifyContent: 'center'
                       }}
                     >
                       {active && <span aria-hidden="true" style={{ letterSpacing: '-2px' }}>{'🌶️'.repeat(cur.chillies)}</span>}
