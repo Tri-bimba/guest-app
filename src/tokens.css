@@ -1,11 +1,10 @@
 /* ============================================================
    Design Tokens — Guest App (Heritage Hospitality Suite)
-   Light is the default on :root; [data-theme="dark"] overrides
-   colours only. The no-flash script in index.html sets
-   data-theme from the saved choice or the device preference.
    ============================================================ */
 
-:root {
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
   /* Warm Parchment & Heritage Alabaster Surfaces */
   --bg:             #FBF8F3;
   --bg-subtle:      #F8F4EC;
@@ -25,7 +24,7 @@
   --text-muted:     #6E5D53;
   --text-placeholder: #A39285;
 
-  /* Primary Accent: Deep Roasted Espresso (fills active pills) */
+  /* Primary Accent: Deep Roasted Espresso */
   --primary:        #1E140E;
   --primary-hover:  #2D1F17;
   --primary-fg:     #FAF6EE;
@@ -67,10 +66,6 @@
   --shadow-float: 0 20px 40px -12px rgba(30, 20, 14, 0.14);
   --shadow-lg: 0 20px 45px -8px rgba(30, 20, 14, 0.16);
 
-  /* Skeleton shimmer stops (theme-aware) */
-  --skeleton-base: #F4EFE6;
-  --skeleton-shine: #EBE3D5;
-
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius:    10px;
@@ -83,70 +78,6 @@
 
   --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-
-  color-scheme: light;
-}
-
-/* ---------- Dark theme (warm espresso night) ---------- */
-[data-theme="dark"] {
-  --bg:             #17130E;
-  --bg-subtle:      #0F0C09;
-  --bg-muted:       #241D16;
-  --bg-card:        #211A13;
-  --bg-hover:       #2C241B;
-
-  --border:         #352B20;
-  --border-subtle:  #281F18;
-  --border-strong:  #4A3C2C;
-  --border-focus:   #E9D6B5;
-
-  --text:           #F4EDE2;
-  --text-secondary: #D3C5B4;
-  --text-muted:     #A99A88;
-  --text-placeholder: #7C6F62;
-
-  /* In the dark, active pills read best as warm gold with dark text */
-  --primary:        #E9D6B5;
-  --primary-hover:  #D9C39B;
-  --primary-fg:     #1E140E;
-
-  --gold:           #CBA268;
-  --gold-light:     #F0E0C2;
-  --gold-dark:      #D9B878;
-  --gold-subtle:    #2A2114;
-  --cognac:         #D98C4C;
-  --cognac-dark:    #E6A871;
-  --cognac-soft:    #2A1D11;
-
-  --accent:         #D98C4C;
-  --accent-hover:   #E6A871;
-  --accent-subtle:  #2A1D11;
-
-  --success:        #4FAE6E;
-  --success-subtle: #16251B;
-  --success-fg:     #BFE6CC;
-  --emerald-palace: #5FB98C;
-
-  --warning:        #E0A030;
-  --warning-subtle: #2A2012;
-  --warning-fg:     #F0C878;
-
-  --danger:         #F0635F;
-  --danger-subtle:  #2A1413;
-  --danger-fg:      #F4A6A3;
-  --danger-border:  #5A2422;
-
-  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --shadow-sm: 0 2px 6px 0 rgba(0, 0, 0, 0.45);
-  --shadow:    0 6px 18px -4px rgba(0, 0, 0, 0.55);
-  --shadow-royal: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
-  --shadow-float: 0 20px 40px -12px rgba(0, 0, 0, 0.7);
-  --shadow-lg: 0 20px 45px -8px rgba(0, 0, 0, 0.75);
-
-  --skeleton-base: #241D16;
-  --skeleton-shine: #342B20;
-
-  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -159,7 +90,6 @@ body {
   background: var(--bg-subtle);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 200ms ease, color 200ms ease;
 }
 
 h1, h2, h3, .font-serif {
@@ -170,7 +100,7 @@ input, textarea, select {
   font-family: var(--font-sans);
   font-size: 13px;
   color: var(--text);
-  background: var(--bg-card);
+  background: #FFFFFF;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   outline: none;
@@ -216,9 +146,9 @@ input::placeholder, textarea::placeholder { color: var(--text-placeholder); }
 .skeleton {
   background: linear-gradient(
     90deg,
-    var(--skeleton-base) 25%,
-    var(--skeleton-shine) 50%,
-    var(--skeleton-base) 75%
+    var(--bg-muted) 25%,
+    #EBE3D5 50%,
+    var(--bg-muted) 75%
   );
   background-size: 800px 100%;
   animation: shimmer 1.4s ease-in-out infinite;

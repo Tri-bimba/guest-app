@@ -3,19 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Set the theme before first paint so dark mode never flashes white -->
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('guest-theme');
-          var dark = saved ? saved === 'dark'
-            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-        } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'light');
-        }
-      })();
-    </script>
     <title>Hotel Guest Menu</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate icon" href="/favicon.ico" />
@@ -50,7 +37,7 @@
         -webkit-text-size-adjust: 100%;
         -webkit-overflow-scrolling: touch;
       }
-      html[data-theme="dark"], html[data-theme="dark"] body { background: #0F0C09; }
+      html[data-theme="dark"], html[data-theme="dark"] body { background: #F8F4EC; }
       #root {
         min-height: 100%;
         width: 100%;

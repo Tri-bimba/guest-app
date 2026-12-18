@@ -275,7 +275,7 @@ export default function DishDetail() {
                 width: '32px',
                 height: '32px',
                 borderRadius: '50%',
-                background: shareFeedback ? 'var(--gold-subtle)' : 'var(--bg-card)',
+                background: shareFeedback ? 'var(--gold-subtle)' : '#FFFFFF',
                 border: '1px solid var(--border)',
                 display: 'flex',
                 alignItems: 'center',
@@ -298,7 +298,7 @@ export default function DishDetail() {
                 width: '32px',
                 height: '32px',
                 borderRadius: '50%',
-                background: 'var(--bg-card)',
+                background: '#FFFFFF',
                 border: '1px solid var(--border)',
                 display: 'flex',
                 alignItems: 'center',
@@ -345,7 +345,7 @@ export default function DishDetail() {
             placeholder={(
               <div style={{ height: '100%', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(to bottom, #FAF4EC 0%, #EFE7D8 100%)', border: '1px solid var(--border)', borderRadius: '16px' }}>
                 <span style={{ fontSize: '42px' }}>🍽️</span>
-                <span style={{ fontSize: '11px', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-muted)', marginTop: '6px' }}>
+                <span style={{ fontSize: '11px', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#6E5D53', marginTop: '6px' }}>
                   Photo coming soon
                 </span>
               </div>
@@ -421,7 +421,7 @@ export default function DishDetail() {
         {hasVariants && (
           <section style={{ padding: '8px 20px' }}>
             <div style={{
-              background: 'var(--bg-card)',
+              background: '#FFFFFF',
               borderRadius: '14px',
               padding: '14px',
               border: '1px solid var(--border)',
@@ -455,7 +455,7 @@ export default function DishDetail() {
                       }}
                     >
                       <span>{variant.name}</span>
-                      <span style={{ color: isSelected ? 'var(--gold-light, #E9D6B5)' : 'var(--text-muted)', fontSize: '11px', fontWeight: 600 }}>
+                      <span style={{ color: isSelected ? 'var(--gold-light, #E9D6B5)' : '#6E5D53', fontSize: '11px', fontWeight: 600 }}>
                         {formatCurrency(variant.price, hotelCurrency)}
                       </span>
                     </button>
@@ -566,7 +566,7 @@ export default function DishDetail() {
               </Link>
             ) : hasVariants ? (
               <div style={{
-                background: 'var(--bg-card)',
+                background: '#FFFFFF',
                 border: '1px solid var(--border)',
                 borderRadius: '12px',
                 padding: '12px 14px',
