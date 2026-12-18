@@ -25,6 +25,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600&family=Chewy&family=DM+Serif+Display&family=Figtree:wght@400..700&family=Cormorant+Garamond:wght@700&family=Jost:wght@400..700&family=Plus+Jakarta+Sans:wght@400..700&display=swap" rel="stylesheet" />
 
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; min-height: 100%; -webkit-text-size-adjust: 100%; }
+      #root { min-height: 100%; width: 100%; }
+      /* The AR camera must fill the screen behind the 3D dish */
+      #camerafeed, canvas.xr-canvas {
+        position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+        width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+        display: block !important; z-index: 0 !important; touch-action: none !important;
+      }
+    </style>
     <script src="/theme-init.js"></script>
   </head>
   <body>
