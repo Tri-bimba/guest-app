@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Clock, Phone, Mail, BookOpen, Box, Star, ChefHat } from 'lucide-react';
+import { Clock, Phone, Mail, BookOpen, Box } from 'lucide-react';
 import { DEMO_DISHES } from '../lib/mockData';
 import { fetchGuestMenu, peekGuestMenu } from '../lib/supabaseClient';
 import { formatCurrency } from '../lib/formatters';
@@ -1160,7 +1160,7 @@ export default function Menu() {
                           )}
 
                           {/* Top Badges (Veg mark + Bestseller / Chef's Special) */}
-                          <div style={{ position: 'absolute', top: '10px', left: '10px', zIndex: 2, display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', maxWidth: 'calc(100% - 20px)' }}>
+                          <div style={{ position: 'absolute', top: '10px', left: '10px', zIndex: 2, display: 'flex', gap: '6px', alignItems: 'center' }}>
                             {/* Indian Standard Veg/Non-Veg Seal */}
                             <div
                               style={{
@@ -1186,43 +1186,36 @@ export default function Menu() {
 
                             {isBestseller && (
                               <span style={{
-                                background: 'rgba(255, 248, 231, 0.95)',
-                                backdropFilter: 'blur(4px)',
-                                WebkitBackdropFilter: 'blur(4px)',
+                                background: 'var(--gold-subtle, #FFF8E7)',
                                 color: 'var(--gold-dark, #9A6A15)',
                                 border: '1px solid #F3DE9C',
                                 borderRadius: '999px',
-                                padding: '3px 9px',
+                                padding: '2px 8px',
                                 fontSize: '10px',
-                                fontWeight: 700,
-                                letterSpacing: '0.01em',
+                                fontWeight: 600,
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '4px',
-                                boxShadow: '0 2px 6px rgba(30,20,14,0.12)'
+                                gap: '3px',
+                                boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                               }}>
-                                <Star size={11} strokeWidth={0} fill="currentColor" /> Bestseller
+                                <span>⭐</span> Bestseller
                               </span>
                             )}
 
                             {isSpecial && (
                               <span style={{
-                                background: 'rgba(253, 243, 231, 0.95)',
-                                backdropFilter: 'blur(4px)',
-                                WebkitBackdropFilter: 'blur(4px)',
+                                background: '#FDF3E7',
                                 color: 'var(--cognac-dark, #9E5B20)',
-                                border: '1px solid rgba(194, 120, 53, 0.4)',
+                                border: '1px solid rgba(194, 120, 53, 0.35)',
                                 borderRadius: '999px',
-                                padding: '3px 9px',
+                                padding: '2px 8px',
                                 fontSize: '10px',
-                                fontWeight: 700,
-                                letterSpacing: '0.01em',
+                                fontWeight: 600,
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '4px',
-                                boxShadow: '0 2px 6px rgba(30,20,14,0.12)'
+                                gap: '3px'
                               }}>
-                                <ChefHat size={12} strokeWidth={2} /> Chef's Special
+                                <span>👨‍🍳</span> Chef's Special
                               </span>
                             )}
                           </div>
@@ -1245,7 +1238,7 @@ export default function Menu() {
                                 gap: '4px',
                                 boxShadow: '0 2px 6px rgba(0,0,0,0.18)'
                               }}>
-                                <Box size={12} strokeWidth={2.2} style={{ color: 'var(--gold, #C59A58)' }} />
+                                <span style={{ color: 'var(--gold, #C59A58)' }}>📦</span>
                                 <span>View in 3D AR</span>
                               </span>
                             </div>
@@ -1279,23 +1272,18 @@ export default function Menu() {
                               )}
                             </div>
                             <div style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'flex-end',
+                              fontSize: '19px',
+                              fontWeight: 700,
+                              fontFamily: 'var(--font-serif)',
+                              color: 'var(--text, #1E140E)',
                               whiteSpace: 'nowrap',
-                              marginLeft: '12px',
-                              flexShrink: 0
+                              marginLeft: '12px'
                             }}>
-                              {hasVariants && variantPrices.length > 0 && (
-                                <span style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--text-placeholder, #A39285)', marginBottom: '2px' }}>
-                                  From
-                                </span>
+                              {hasVariants && variantPrices.length > 0 ? (
+                                <span style={{ fontSize: '16px' }}>From {formatCurrency(minPrice, hotelCurrency)}</span>
+                              ) : (
+                                formatCurrency(dish.price, hotelCurrency)
                               )}
-                              <span style={{ fontSize: '20px', fontWeight: 700, fontFamily: 'var(--font-serif)', color: 'var(--text, #1E140E)', lineHeight: 1 }}>
-                                {hasVariants && variantPrices.length > 0
-                                  ? formatCurrency(minPrice, hotelCurrency)
-                                  : formatCurrency(dish.price, hotelCurrency)}
-                              </span>
                             </div>
                           </div>
 
