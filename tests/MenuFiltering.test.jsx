@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import Menu from '../src/pages/Menu';
 import * as supabaseClient from '../src/lib/supabaseClient';
@@ -106,8 +106,8 @@ describe('Guest Menu Filtering Suite (TC-GST-026 to TC-GST-050)', () => {
     render(<BrowserRouter><Menu /></BrowserRouter>);
     await waitFor(() => expect(screen.getByText('Truffle Tagliatelle')).toBeInTheDocument());
     // Categories live in the bottom-right menu popup (filters row is diet/Jain/spice only)
-    fireEvent.click(screen.getByRole('button', { name: /Open Dining Menu Categories/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Starters/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Open the categories/i }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Starters/i }));
     expect(screen.getByText('Crispy Calamari Rings')).toBeInTheDocument();
     expect(screen.queryByText('Truffle Tagliatelle')).not.toBeInTheDocument();
   });
@@ -136,7 +136,7 @@ describe('Guest Menu Filtering Suite (TC-GST-026 to TC-GST-050)', () => {
   test('TC-GST-031: Real-time search filters dishes matching keyword', async () => {
     render(<BrowserRouter><Menu /></BrowserRouter>);
     await waitFor(() => expect(screen.getByText('Truffle Tagliatelle')).toBeInTheDocument());
-    const searchInput = screen.getByPlaceholderText(/search menu/i);
+    const searchInput = screen.getByPlaceholderText(/search dishes/i);
     fireEvent.change(searchInput, { target: { value: 'Tagliatelle' } });
     expect(screen.getByText('Truffle Tagliatelle')).toBeInTheDocument();
     expect(screen.queryByText('Crispy Calamari Rings')).not.toBeInTheDocument();
@@ -145,7 +145,7 @@ describe('Guest Menu Filtering Suite (TC-GST-026 to TC-GST-050)', () => {
   test('TC-GST-032: Case-insensitive search keyword matching', async () => {
     render(<BrowserRouter><Menu /></BrowserRouter>);
     await waitFor(() => expect(screen.getByText('Truffle Tagliatelle')).toBeInTheDocument());
-    const searchInput = screen.getByPlaceholderText(/search menu/i);
+    const searchInput = screen.getByPlaceholderText(/search dishes/i);
     fireEvent.change(searchInput, { target: { value: 'tagliatelle' } });
     expect(screen.getByText('Truffle Tagliatelle')).toBeInTheDocument();
   });
@@ -153,7 +153,7 @@ describe('Guest Menu Filtering Suite (TC-GST-026 to TC-GST-050)', () => {
   test('TC-GST-033: Clears search input on clear button click', async () => {
     render(<BrowserRouter><Menu /></BrowserRouter>);
     await waitFor(() => expect(screen.getByText('Truffle Tagliatelle')).toBeInTheDocument());
-    const searchInput = screen.getByPlaceholderText(/search menu/i);
+    const searchInput = screen.getByPlaceholderText(/search dishes/i);
     fireEvent.change(searchInput, { target: { value: 'xyz' } });
     fireEvent.change(searchInput, { target: { value: '' } });
     expect(screen.getByText('Truffle Tagliatelle')).toBeInTheDocument();
@@ -162,7 +162,7 @@ describe('Guest Menu Filtering Suite (TC-GST-026 to TC-GST-050)', () => {
   test('TC-GST-034: Displays friendly empty state when no search matches found', async () => {
     render(<BrowserRouter><Menu /></BrowserRouter>);
     await waitFor(() => expect(screen.getByText('Truffle Tagliatelle')).toBeInTheDocument());
-    const searchInput = screen.getByPlaceholderText(/search menu/i);
+    const searchInput = screen.getByPlaceholderText(/search dishes/i);
     fireEvent.change(searchInput, { target: { value: 'nonexistent999' } });
     expect(screen.queryByText('Truffle Tagliatelle')).not.toBeInTheDocument();
   });
@@ -200,21 +200,21 @@ describe('Guest Menu Filtering Suite (TC-GST-026 to TC-GST-050)', () => {
   test('TC-GST-041: Displays Bestseller ribbon badge on bestseller dish', async () => {
     render(<BrowserRouter><Menu /></BrowserRouter>);
     await waitFor(() => {
-      expect(screen.getByText(/Bestseller/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Bestseller/i).length).toBeGreaterThan(0);
     });
   });
 
   test('TC-GST-042: Displays Chef Special badge on special dish', async () => {
     render(<BrowserRouter><Menu /></BrowserRouter>);
     await waitFor(() => {
-      expect(screen.getByText(/Chef.*Special/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Chef.*Special/i).length).toBeGreaterThan(0);
     });
   });
 
   test('TC-GST-043: Displays 3D AR badge on dish with model_url', async () => {
     render(<BrowserRouter><Menu /></BrowserRouter>);
     await waitFor(() => {
-      expect(screen.getByText(/3D/i)).toBeInTheDocument();
+      expect(screen.getByText('3D')).toBeInTheDocument();
     });
   });
 

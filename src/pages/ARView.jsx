@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import '@google/model-viewer';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Camera, CameraOff, Rotate3d, Smartphone, TriangleAlert } from 'lucide-react';
+import { PageSkeleton } from '../components/parts';
+import { inPreviewFrame, useMenuDesign, useMenuTheme } from '../lib/menuDesign';
 import { fetchGuestMenu } from '../lib/supabaseClient';
 import { logArView } from '../lib/analytics';
 import useDocumentTitle from '../lib/useDocumentTitle';
@@ -17,7 +19,7 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent)
  * Flow:
  *   1. Fetch dish metadata.
  *   2. User clicks "View 3D" → pre-download the GLB with real-time progress %;
- *      the loader is just a percentage, with no background overlay (transparent).
+ *      the loader shows the percentage and a bar.
  *   3. Once the model has fully downloaded, swap the loader for <model-viewer>,
  *      which reads it from the browser cache. It gets the real URL, not a blob:
  *      Android's Scene Viewer is a separate app and cannot open blob: URLs.
@@ -39,6 +41,9 @@ export default function ARView() {
   const activeTableId = tableId || '1';
 
   const [dish, setDish] = useState(null);
+  const [savedTheme, setThemeConfig] = useState(undefined);
+  const themeConfig = useMenuTheme(savedTheme);
+  useMenuDesign(themeConfig);
   useDocumentTitle(dish?.name ? `AR View: ${dish.name}` : 'AR View');
   const [hotelId, setHotelId] = useState(null);
   const [currentMenuId, setCurrentMenuId] = useState(explicitMenuId || '');
@@ -46,7 +51,6 @@ export default function ARView() {
   // Model loading state machine: 'idle' → 'downloading' → 'ready' | 'error'
   const [loadState, setLoadState] = useState('idle');
   const [progress, setProgress] = useState(0);
-  const [loadError, setLoadError] = useState('');
 
   // Fallback camera-passthrough preview (used when native AR isn't supported)
   const [livePreview, setLivePreview] = useState(false);
@@ -70,7 +74,7 @@ export default function ARView() {
     let isMounted = true;
     fetchGuestMenu(tableId || '1', activeHotelParam, explicitMenuId).then((data) => {
       if (!isMounted) return;
-      if (data?.hotelId) setHotelId(data.hotelId);
+      if (data?.hotelId) { setHotelId(data.hotelId); setThemeConfig(data.theme_config); }
       if (data?.menuId) setCurrentMenuId(data.menuId);
       const dishesList = Array.isArray(data?.dishes) ? data.dishes : [];
       const foundDish = dishesList.find((d) => String(d.id) === String(dishId)) || (!dishId ? dishesList[0] : null);
@@ -118,7 +122,6 @@ export default function ARView() {
     if (abortRef.current) { abortRef.current.abort(); abortRef.current = null; }
     setLoadState('idle');
     setProgress(0);
-    setLoadError('');
     setLivePreview(false);
     setArUnsupported(false);
     arLoggedRef.current = false;
@@ -150,7 +153,6 @@ export default function ARView() {
 
     setLoadState('downloading');
     setProgress(0);
-    setLoadError('');
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -192,7 +194,6 @@ export default function ARView() {
     } catch (err) {
       if (controller.signal.aborted) return;
       console.warn('[ARView] model preload failed:', err);
-      setLoadError(err?.message || 'Could not download the 3D model.');
       setLoadState('error');
     } finally {
       abortRef.current = null;
@@ -237,6 +238,8 @@ export default function ARView() {
     mv.__armArHandoff = armNativeHandoffDetection;
 
     function onLoad() {
+      // In the admin's Menu design preview the owner only looks: no camera, no AR hand-off.
+      if (inPreviewFrame()) return;
       // Probe whether the device can activate any AR mode. If not, flip to the
       // in-browser camera-passthrough fallback automatically.
       try {
@@ -336,8 +339,8 @@ export default function ARView() {
       } catch (err) {
         console.warn('[ARView] camera permission denied / unavailable:', err);
         setCameraError(err?.name === 'NotAllowedError'
-          ? 'Camera permission is required for live preview. Enable it in your browser settings and try again.'
-          : 'Live camera preview is not available on this device.');
+          ? 'To see the dish on your table, allow the camera in your browser settings. Then try again.'
+          : 'The camera did not open on this phone. You can still look at the photos.');
         if (active) setLivePreview(false);
       }
     })();
@@ -379,95 +382,50 @@ export default function ARView() {
   const goBackToDish = (e) => goBackOr(navigate, backUrl, e);
   goBackRef.current = () => goBackOr(navigate, backUrl);
 
-  if (!dish) {
-    return (
-      <div style={{ minHeight: '100vh', background: '#0f172a', color: '#94a3b8', display: 'grid', placeItems: 'center' }}>
-        Loading…
-      </div>
-    );
-  }
+  if (!dish) return <PageSkeleton />;
+
+  const top = <header><Link className="gbk" to={backUrl} onClick={goBackToDish}><ArrowLeft />Back</Link></header>;
+  const screen = (body) => <div className="gs"><div className="g3">{top}<main className="g3c">{body}</main></div></div>;
+  const photo = /^(https?:|data:|blob:|\/)/.test(dishImage || '') ? <img className="g3round" src={dishImage} alt="" /> : null;
 
   // ── No model uploaded ───────────────────────────────────────────────────
   if (!hasModel) {
-    return (
-      <div style={{
-        minHeight: '100vh', display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center', padding: '80px 24px 32px',
-        textAlign: 'center', background: '#0f172a', color: '#fff', fontFamily: 'Inter, sans-serif',
-      }}>
-        {dishImage ? (
-          <img src={dishImage} alt={dish.name} style={{ width: '100%', maxWidth: '320px', aspectRatio: '4/3', objectFit: 'cover', borderRadius: '16px', marginBottom: '20px' }} />
-        ) : (
-          <div style={{ fontSize: '96px', marginBottom: '20px' }}>🍽️</div>
-        )}
-        <div style={{ fontWeight: 700, fontSize: '22px', marginBottom: '8px' }}>
-          {dish.name} {hasVariants ? `(${activeVariant?.name})` : ''}
-        </div>
-        <div style={{ color: '#94a3b8', fontSize: '14px', maxWidth: '300px', lineHeight: 1.6, marginBottom: '20px' }}>
+    return screen(
+      <>
+        {photo || (hasUsdz ? <Smartphone /> : <Rotate3d />)}
+        <h2>{hasUsdz ? 'This 3D view works on iPhone only' : 'No 3D view yet'}</h2>
+        <p>
           {hasUsdz
-            ? '3D view for this dish is only available on iPhone for now.'
+            ? 'You can still look at the photos of this dish.'
             : hasVariants
-            ? `3D AR model is not available for the "${activeVariant?.name}" portion yet.`
-            : 'No 3D model available for this dish yet.'}
-        </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <Link to={menuUrl} replace style={navBtn()}>← Return to Menu</Link>
-          <Link to={backUrl} onClick={goBackToDish} style={{ ...navBtn(), background: '#1e293b', color: '#94a3b8' }}>Dish Details</Link>
-        </div>
-      </div>
+            ? `There is no 3D view for the ${activeVariant?.name} size of ${dish.name}.`
+            : `${dish.name} does not have a 3D view.`}
+        </p>
+        <Link to={backUrl} onClick={goBackToDish} className="gbtn">Look at the photos</Link>
+        <Link to={menuUrl} replace className="gbtn o">Back to menu</Link>
+      </>
     );
   }
 
-  // ── Idle: effect auto-triggers startLoad; render transparent placeholder
-  //          so the previous page briefly shows through until the loader
-  //          state transitions to 'downloading'.
-  if (loadState === 'idle') {
-    return <div style={{ position: 'fixed', inset: 0, background: 'transparent', zIndex: 100 }} />;
-  }
-
-  // ── Downloading: percentage only, transparent background ────────────────
-  if (loadState === 'downloading') {
-    return (
-      <div style={{
-        position: 'fixed', inset: 0,
-        background: 'transparent',
-        display: 'grid', placeItems: 'center',
-        color: '#fff', fontFamily: 'Inter, sans-serif',
-        pointerEvents: 'none', zIndex: 100,
-      }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{
-            fontSize: '64px', fontWeight: 800, letterSpacing: '-0.03em',
-            textShadow: '0 2px 12px rgba(0,0,0,0.65)',
-          }}>
-            {progress}%
-          </div>
-          <div style={{
-            marginTop: '8px', fontSize: '13px', fontWeight: 500,
-            color: '#e2e8f0', textShadow: '0 1px 6px rgba(0,0,0,0.55)',
-          }}>
-            Loading 3D model…
-          </div>
-        </div>
-      </div>
+  // ── Loading: the effect above starts the download by itself ─────────────
+  if (loadState === 'idle' || loadState === 'downloading') {
+    return screen(
+      <>
+        <div className="gpc">{progress}%</div>
+        <div className="gbar"><i style={{ width: `${progress}%` }} /></div>
+        <p role="status">Loading the 3D view</p>
+      </>
     );
   }
 
   if (loadState === 'error') {
-    return (
-      <div style={{
-        minHeight: '100vh', background: '#0f172a', color: '#fff', fontFamily: 'Inter, sans-serif',
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        padding: '32px 20px', textAlign: 'center',
-      }}>
-        <AlertTriangle size={48} color="#f87171" />
-        <div style={{ fontWeight: 700, fontSize: '18px', marginTop: '14px', marginBottom: '6px' }}>Could not load model</div>
-        <div style={{ color: '#94a3b8', fontSize: '13px', maxWidth: '320px', lineHeight: 1.6, marginBottom: '20px' }}>
-          {loadError}
-        </div>
-        <button type="button" onClick={startLoad} style={{ ...navBtn(), background: '#2563eb', color: '#fff' }}>Try again</button>
-        <Link to={backUrl} onClick={goBackToDish} style={{ ...navBtn(), background: 'transparent', color: '#94a3b8', marginTop: '12px' }}>← Back</Link>
-      </div>
+    return screen(
+      <>
+        <TriangleAlert />
+        <h2>The 3D view did not load</h2>
+        <p>Check your internet and try again.</p>
+        <button type="button" onClick={startLoad} className="gbtn">Try again</button>
+      </>
     );
   }
 
@@ -475,12 +433,9 @@ export default function ARView() {
   //          so AR can activate on it; UI shows only the camera stream (for
   //          the fallback case) and a single tap-to-launch button if the
   //          auto-attempt was blocked by the browser's gesture requirement.
+  const openCamera = () => { setCameraError(''); setLivePreview(true); };
   return (
-    <div style={{
-      position: 'fixed', inset: 0, width: '100%', height: '100%', overflow: 'hidden',
-      background: livePreview ? 'transparent' : 'rgba(15, 23, 42, 0.6)',
-      fontFamily: 'Inter, sans-serif', color: '#fff',
-    }}>
+    <div className="gs">
       {/* Live camera fallback stream */}
       {livePreview && (
         <video
@@ -492,151 +447,79 @@ export default function ARView() {
         />
       )}
 
-      {/* model-viewer: invisible when not in livePreview — it exists only so
-          activateAR() has a mounted element to call on. In the camera
-          fallback it renders on top of the video feed with transparent bg. */}
-      <model-viewer
-        ref={mvRef}
-        key={`${dish.id}-${activeVariant?.id || activeVariant?.name || 'base'}`}
-        src={glbUrl || undefined}
-        ios-src={usdzUrl || undefined}
-        alt={dish.name}
-        loading="eager"
-        reveal="auto"
-        camera-controls={livePreview ? '' : undefined}
-        touch-action="pan-y"
-        ar
-        ar-modes="webxr scene-viewer quick-look"
-        ar-placement="floor"
-        xr-environment
-        shadow-intensity="1.2"
-        environment-image="neutral"
-        tone-mapping="commerce"
-        style={{
-          position: 'fixed', inset: 0, width: '100%', height: '100%',
-          display: 'block',
-          background: 'transparent',
-          opacity: livePreview ? 1 : 0,
-          pointerEvents: livePreview ? 'auto' : 'none',
-          zIndex: 1,
-        }}
-      >
-        <div slot="ar-button" style={{ display: 'none' }} />
-        <div slot="poster" style={{ display: 'none' }} />
-      </model-viewer>
+      <div className={`g3 ${livePreview ? 'live' : ''}`}>
+        {/* model-viewer: invisible when not in livePreview — it exists only so
+            activateAR() has a mounted element to call on. In the camera
+            fallback it renders on top of the video feed with transparent bg. */}
+        <model-viewer
+          ref={mvRef}
+          key={`${dish.id}-${activeVariant?.id || activeVariant?.name || 'base'}`}
+          src={glbUrl || undefined}
+          ios-src={usdzUrl || undefined}
+          alt={dish.name}
+          loading="eager"
+          reveal="auto"
+          camera-controls={livePreview ? '' : undefined}
+          touch-action="pan-y"
+          ar
+          ar-modes="webxr scene-viewer quick-look"
+          ar-placement="floor"
+          xr-environment
+          shadow-intensity="1.2"
+          environment-image="neutral"
+          tone-mapping="commerce"
+          style={{
+            position: 'fixed', inset: 0, width: '100%', height: '100%',
+            display: 'block',
+            background: 'transparent',
+            opacity: livePreview ? 1 : 0,
+            pointerEvents: livePreview ? 'auto' : 'none',
+            zIndex: 1,
+          }}
+        >
+          <div slot="ar-button" style={{ display: 'none' }} />
+          <div slot="poster" style={{ display: 'none' }} />
+        </model-viewer>
 
-      {/* Minimal top-left back control (no full top bar) */}
-      <Link
-        to={backUrl}
-        onClick={goBackToDish}
-        style={{
-          position: 'fixed', top: '16px', left: '16px', zIndex: 20,
-          color: '#fff', textDecoration: 'none',
-          background: 'rgba(15,23,42,0.75)', padding: '8px 14px',
-          borderRadius: '999px', fontWeight: 600, fontSize: '13px',
-          backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.15)',
-        }}
-      >
-        ← Back
-      </Link>
+        {top}
 
-      {/* Centered Launch AR / fallback button */}
-      <div style={{
-        position: 'fixed', inset: 0, display: 'grid', placeItems: 'center',
-        zIndex: 10, pointerEvents: 'none',
-      }}>
-        {!arUnsupported && !livePreview && (
+        {livePreview ? (
           <button
             type="button"
-            onClick={handleManualLaunch}
-            style={{
-              pointerEvents: 'auto',
-              background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
-              border: '1px solid rgba(255, 255, 255, 0.25)', color: '#fff',
-              padding: '14px 32px', borderRadius: '999px',
-              fontSize: '15px', fontWeight: 700,
-              display: 'inline-flex', alignItems: 'center', gap: '10px',
-              boxShadow: '0 10px 28px rgba(37, 99, 235, 0.55)', cursor: 'pointer',
-            }}
+            className="gbtn"
+            onClick={() => setLivePreview(false)}
+            style={{ position: 'fixed', zIndex: 3, left: '50%', translate: '-50%', bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}
           >
-            <span style={{ fontSize: '18px' }}>📱</span>
-            <span>Launch AR</span>
+            Close the camera
           </button>
-        )}
-
-        {arUnsupported && !livePreview && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px', maxWidth: '320px', padding: '0 20px', textAlign: 'center' }}>
-            <div style={{
-              background: 'rgba(30, 41, 59, 0.95)', color: '#e2e8f0',
-              border: '1px solid rgba(148,163,184,0.3)', borderRadius: '12px',
-              padding: '12px 14px', fontSize: '13px', display: 'flex', gap: '10px', alignItems: 'flex-start',
-              backdropFilter: 'blur(8px)', pointerEvents: 'auto',
-            }}>
-              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: '2px', color: '#fbbf24' }} />
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ fontWeight: 700, marginBottom: '2px' }}>Native AR not available</div>
-                <div style={{ color: '#94a3b8', fontSize: '12px' }}>Use the live camera preview to view the dish with your camera.</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => { setCameraError(''); setLivePreview(true); }}
-              style={{
-                pointerEvents: 'auto',
-                background: 'linear-gradient(135deg, #059669, #047857)',
-                border: '1px solid rgba(255, 255, 255, 0.25)', color: '#fff',
-                padding: '12px 26px', borderRadius: '999px',
-                fontSize: '14px', fontWeight: 700,
-                display: 'inline-flex', alignItems: 'center', gap: '10px',
-                boxShadow: '0 8px 24px rgba(5, 150, 105, 0.45)', cursor: 'pointer',
-              }}
-            >
-              <span style={{ fontSize: '18px' }}>📷</span>
-              <span>Enable Live Camera Preview</span>
-            </button>
-          </div>
+        ) : (
+          <main className="g3c">
+            {cameraError ? (
+              <>
+                <CameraOff />
+                <h2>The camera did not open</h2>
+                <p role="alert">{cameraError}</p>
+                <button type="button" className="gbtn" onClick={openCamera}>Try again</button>
+                <Link to={backUrl} onClick={goBackToDish} className="gbtn o">Look at the photos</Link>
+              </>
+            ) : arUnsupported ? (
+              <>
+                <Smartphone />
+                <h2>Your phone cannot place dishes on the table</h2>
+                <p>You can still see this dish over your camera picture.</p>
+                <button type="button" className="gbtn" onClick={openCamera}><Camera />Use the camera</button>
+              </>
+            ) : (
+              <>
+                {photo}
+                <h2>{dish.name} is ready</h2>
+                <p>Point your camera at the table. You will see the dish at its real size.</p>
+                <button type="button" className="gbtn" onClick={handleManualLaunch}><Smartphone />Open the camera</button>
+              </>
+            )}
+          </main>
         )}
       </div>
-
-      {livePreview && (
-        <div style={{
-          position: 'fixed', bottom: '28px', left: 0, right: 0,
-          display: 'flex', justifyContent: 'center', zIndex: 20,
-        }}>
-          <button
-            type="button"
-            onClick={() => setLivePreview(false)}
-            style={{
-              background: 'rgba(15, 23, 42, 0.88)',
-              border: '1px solid rgba(255, 255, 255, 0.2)', color: '#fff',
-              padding: '8px 16px', borderRadius: '999px',
-              fontSize: '12px', fontWeight: 600, cursor: 'pointer',
-            }}
-          >
-            🔄 Exit camera preview
-          </button>
-        </div>
-      )}
-
-      {cameraError && (
-        <div style={{
-          position: 'fixed', bottom: '80px', left: '16px', right: '16px', zIndex: 30,
-          background: 'rgba(220, 38, 38, 0.92)', color: '#fff',
-          borderRadius: '12px', padding: '10px 14px', fontSize: '13px',
-        }}>
-          {cameraError}
-        </div>
-      )}
-
     </div>
   );
-}
-
-function navBtn() {
-  return {
-    color: '#fff', textDecoration: 'none',
-    background: '#1e293b', padding: '10px 18px',
-    borderRadius: '10px', fontWeight: 600, fontSize: '14px',
-    display: 'inline-block', border: 'none', cursor: 'pointer',
-  };
 }

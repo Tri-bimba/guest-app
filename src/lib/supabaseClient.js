@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { loadGuestMenuData } from './mockData';
 import { sanitizeUuid } from './urlParams';
+import { inPreviewFrame } from './menuDesign';
 
 // ---------------------------------------------------------------------------
 // Supabase client — anon key only. It cannot read hotels or dishes directly:
@@ -103,7 +104,7 @@ async function fetchGuestMenuUncached(tableId, explicitHotel, rawExplicitMenuId,
   if (!data) return unavailable('Hotel not found.');
 
   const { hotel, dishes } = data;
-  if (hotel.status !== 'verified' && !(isPreview && hotel.status === 'pending')) {
+  if (hotel.status !== 'verified' && !((isPreview || inPreviewFrame()) && hotel.status === 'pending')) {
     return unavailable(`This hotel's menu is currently not accessible (status: ${hotel.status}).`, hotel.status);
   }
   if (hotelTarget && explicitMenuId && hotel.menu_id && hotel.menu_id !== explicitMenuId) {

@@ -44,7 +44,7 @@ test('an older USDZ-only dish still opens on iPhone', async () => {
 
 test('an older USDZ-only dish shows a message on Android', async () => {
   const viewer = await openAr(ANDROID, { model_usdz_url: 'https://x.test/a.usdz' });
-  expect(await screen.findByText(/only available on iPhone/)).toBeInTheDocument();
+  expect(await screen.findByText(/works on iPhone only/)).toBeInTheDocument();
   expect(viewer()).toBeNull();
   expect(global.fetch).not.toHaveBeenCalled();
 });
@@ -64,7 +64,7 @@ test('a phone without AR is offered the live camera instead', async () => {
   const viewer = await openAr(ANDROID, { model_glb_url: 'https://x.test/a.glb' });
   await waitFor(() => expect(viewer()).toBeTruthy());
   fireEvent(viewer(), new CustomEvent('ar-status', { detail: { status: 'failed' } }));
-  expect(screen.getByRole('button', { name: /Enable Live Camera Preview/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Use the camera/ })).toBeInTheDocument();
 });
 
 test('a failed model download can be tried again', async () => {
