@@ -105,8 +105,8 @@ describe('Guest Menu Filtering Suite (TC-GST-026 to TC-GST-050)', () => {
   test('TC-GST-027: Filters dishes by Starters category', async () => {
     render(<BrowserRouter><Menu /></BrowserRouter>);
     await waitFor(() => expect(screen.getByText('Truffle Tagliatelle')).toBeInTheDocument());
-    // Categories are now surfaced as a sticky quick-pick bar above the dishes
-    // (the bottom-right popup still mirrors them). Pick Starters from the bar.
+    // Categories live in the bottom-right menu popup (filters row is diet/Jain/spice only)
+    fireEvent.click(screen.getByRole('button', { name: /Open Dining Menu Categories/i }));
     fireEvent.click(screen.getByRole('button', { name: /Starters/i }));
     expect(screen.getByText('Crispy Calamari Rings')).toBeInTheDocument();
     expect(screen.queryByText('Truffle Tagliatelle')).not.toBeInTheDocument();

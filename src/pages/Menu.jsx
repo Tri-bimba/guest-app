@@ -375,7 +375,6 @@ export default function Menu() {
           .guest-dish-card:active { transform: scale(.985); }
           .guest-menu-shell a:focus-visible, .guest-menu-shell button:focus-visible, .guest-menu-shell input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
           @media (prefers-reduced-motion: reduce) { .guest-dish-card { transition: none; } .guest-dish-card:hover, .guest-dish-card:active { transform: none; } }
-          .guest-category-bar { position: sticky; top: 0; z-index: 20; background: var(--bg, #FBF8F3); padding: 12px 0 11px; border-bottom: 1px solid var(--border-subtle, #F2ECE1); box-shadow: 0 6px 14px -12px rgba(30,20,14,0.5); }
         `}</style>
 
         {/* BEGIN: Heritage Luxury Header */}
@@ -385,7 +384,7 @@ export default function Menu() {
             background: headerBgStyle,
             backgroundColor: '#1E140E',
             color: '#FAF6EE',
-            padding: '30px 22px 36px',
+            padding: '22px 20px 28px',
             position: 'relative',
             overflow: 'hidden',
             borderBottom: '1px solid rgba(197, 154, 88, 0.25)'
@@ -402,14 +401,6 @@ export default function Menu() {
             background: 'radial-gradient(circle, rgba(197, 154, 88, 0.22) 0%, transparent 70%)',
             pointerEvents: 'none',
             borderRadius: '50%'
-          }} />
-
-          {/* Contrast scrim so hotel background colours/photos stay legible */}
-          <div style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(30,20,14,0.0) 38%, rgba(20,13,9,0.55) 100%)',
-            pointerEvents: 'none'
           }} />
 
           {/* Hotel brand row (logo + branch). No table number is shown. */}
@@ -431,19 +422,15 @@ export default function Menu() {
           )}
 
           {/* Hotel name & description (each hotel's own content) */}
-          <div style={{ position: 'relative', zIndex: 2, marginBottom: '18px' }}>
-            <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.3em', textTransform: 'uppercase', color: 'var(--gold-light, #E9D6B5)', marginBottom: '9px', opacity: 0.92 }}>
-              Digital Menu
-            </div>
-            <h1 style={{ margin: '0 0 8px', fontSize: '32px', fontWeight: 600, fontFamily: 'var(--font-serif)', color: '#FAF6EE', lineHeight: 1.12, letterSpacing: '-0.015em', overflowWrap: 'anywhere' }}>
+          <div style={{ position: 'relative', zIndex: 2, marginBottom: '16px' }}>
+            <h1 style={{ margin: '0 0 6px', fontSize: '28px', fontWeight: 600, fontFamily: 'var(--font-serif)', color: '#FAF6EE', lineHeight: 1.2, letterSpacing: '-0.01em', overflowWrap: 'anywhere' }}>
               {headerTitle}
             </h1>
             {headerSubtitle && (
-              <p style={{ margin: 0, color: 'rgba(245, 239, 230, 0.84)', fontSize: '13px', lineHeight: 1.5, fontWeight: 300, maxWidth: '520px' }}>
+              <p style={{ margin: 0, color: 'rgba(245, 239, 230, 0.82)', fontSize: '12px', lineHeight: 1.45, fontWeight: 300 }}>
                 {headerSubtitle}
               </p>
             )}
-            <div style={{ height: '2px', width: '56px', marginTop: '15px', borderRadius: '2px', background: 'linear-gradient(90deg, var(--gold, #C59A58), rgba(197,154,88,0))' }} />
           </div>
 
           {/* Concierge & Service Quick Triggers */}
@@ -774,59 +761,6 @@ export default function Menu() {
               </div>
             </div>
             {/* END: Search Bar */}
-
-            {/* BEGIN: Category quick-pick (sticky, horizontal scroll) */}
-            {allDistinctCategories.length > 1 && (
-              <nav aria-label="Dish categories" className="guest-category-bar">
-                <div className="guest-filter-row" style={{ padding: '0 20px' }}>
-                  {allDistinctCategories.map((cat) => {
-                    const active = activeCategory === cat;
-                    const count = cat === 'All'
-                      ? visibleDishes.length
-                      : visibleDishes.filter((d) => dishMatchesCategory(d, cat)).length;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setActiveCategory(cat)}
-                        aria-pressed={active}
-                        style={{
-                          flexShrink: 0,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '7px',
-                          padding: '9px 16px',
-                          borderRadius: '999px',
-                          border: active ? '1px solid #1E140E' : '1px solid var(--border)',
-                          background: active ? '#1E140E' : '#FFFFFF',
-                          color: active ? '#FAF6EE' : 'var(--text-secondary, #4A3B32)',
-                          fontFamily: 'var(--font-serif)',
-                          fontSize: '14px',
-                          fontWeight: active ? 700 : 500,
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
-                          transition: 'background .15s ease, color .15s ease, border-color .15s ease'
-                        }}
-                      >
-                        {cat}
-                        <span style={{
-                          fontSize: '11px',
-                          fontFamily: 'var(--font-sans)',
-                          fontWeight: 600,
-                          padding: '1px 7px',
-                          borderRadius: '999px',
-                          background: active ? 'rgba(250,246,238,0.18)' : 'var(--bg-muted, #F4EFE6)',
-                          color: active ? 'var(--gold-light, #E9D6B5)' : 'var(--text-muted, #6E5D53)'
-                        }}>
-                          {count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </nav>
-            )}
-            {/* END: Category quick-pick */}
 
             {/* BEGIN: View toggle & filters */}
             <section aria-label="Menu view and filters" style={{ marginTop: '16px', padding: '0 20px' }}>
