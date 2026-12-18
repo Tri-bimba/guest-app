@@ -1,3 +1,4 @@
+import { inPreviewFrame } from './menuDesign';
 /**
  * Guest analytics — Spreelytics
  * ─────────────────────────────
@@ -54,6 +55,7 @@ export function getConsent() {
 
 /** True when analytics may be sent for the current consent state. */
 export function analyticsAllowed() {
+  if (inPreviewFrame()) return false; // the owner choosing a design is not a guest
   const consent = getConsent();
   if (consent === 'declined') return false;
   if (consent === 'accepted') return true;

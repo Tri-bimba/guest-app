@@ -56,18 +56,18 @@ describe('Guest AR View, Engine & Support Suite (TC-GST-076 to TC-GST-105)', () 
 
   test('TC-GST-094: ReportModal renders problem category options', () => {
     render(<ReportModal isOpen={true} onClose={() => {}} dishId="dish-301" />);
-    expect(screen.getByText(/Report an Issue/i)).toBeInTheDocument();
+    expect(screen.getByText(/What is wrong/i)).toBeInTheDocument();
   });
 
   test('TC-GST-095: Selects issue category in ReportModal', () => {
     render(<ReportModal isOpen={true} onClose={() => {}} dishId="dish-301" />);
-    const catRadio = screen.getByLabelText(/inaccurate price|wrong information/i);
+    const catRadio = screen.getByLabelText(/price or details are wrong/i);
     fireEvent.click(catRadio);
   });
 
   test('TC-GST-096: Submits guest report to backend', async () => {
     render(<ReportModal isOpen={true} onClose={() => {}} dishId="dish-301" />);
-    const submitBtn = screen.getByRole('button', { name: /submit report/i });
+    const submitBtn = screen.getByRole('button', { name: /send to the restaurant/i });
     fireEvent.click(submitBtn);
   });
 

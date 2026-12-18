@@ -2,32 +2,13 @@ import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import CookieConsent from './components/CookieConsent';
 import { clearVisitorIds, initAnalytics, onConsentAccepted } from './lib/analytics';
+import { PageSkeleton } from './components/parts';
 import ErrorBoundary from './components/ErrorBoundary';
 
 const Menu = lazy(() => import('./pages/Menu'));
 const DishDetail = lazy(() => import('./pages/DishDetail'));
 const ARView = lazy(() => import('./pages/ARView'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
-
-function RouteLoading() {
-  return (
-    <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', color: '#64748b' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-        <div
-          style={{
-            width: '32px',
-            height: '32px',
-            border: '3px solid #e2e8f0',
-            borderTopColor: '#2563eb',
-            borderRadius: '50%',
-            animation: 'spin 0.8s linear infinite',
-          }}
-        />
-        <span style={{ fontSize: '13px', fontWeight: 500 }}>Loading...</span>
-      </div>
-    </div>
-  );
-}
 
 function RedirectToMenu() {
   const location = useLocation();
@@ -36,7 +17,7 @@ function RedirectToMenu() {
 
 function GuestRoutes() {
   return (
-    <Suspense fallback={<RouteLoading />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Routes>
         <Route path="/"                                 element={<RedirectToMenu />} />
         {/* Canonical menu_id & table_id isolation routes */}
