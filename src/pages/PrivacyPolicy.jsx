@@ -1,12 +1,19 @@
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { goBackOr } from '../lib/goBack';
+
 export default function PrivacyPolicy() {
+  const navigate = useNavigate();
   return (
-    <div style={{ maxWidth: '720px', margin: '0 auto', padding: '40px 24px', fontFamily: 'system-ui, sans-serif', color: '#0f172a', lineHeight: 1.7 }}>
-      <h1 style={{ fontSize: '28px', fontWeight: 800, marginBottom: '8px' }}>Privacy Policy</h1>
-      <p style={{ color: '#64748b', marginTop: 0 }}>
+    <div className="gs">
+      <header className="gnav">
+        <Link className="gbk" to="/" onClick={(e) => goBackOr(navigate, '/', e)}><ArrowLeft />Back</Link>
+      </header>
+      <main className="gpv">
+      <h1>Privacy Policy</h1>
+      <p>
         Last updated: <strong>16 December 2026</strong>
       </p>
-
-      <hr style={{ margin: '24px 0', borderColor: '#e2e8f0' }} />
 
       <p>
         <strong>Tribimba</strong> ("we," "us," or "our") operates the AR hotel menu
@@ -14,7 +21,7 @@ export default function PrivacyPolicy() {
         who use our digital menus, how we use it, and your rights regarding that data.
       </p>
 
-      <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>1. Data We Collect</h2>
+      <h2>1. Data We Collect</h2>
       <p>When you view a digital menu through our Service, we automatically collect:</p>
       <ul>
         <li><strong>Visitor identifier</strong> — an anonymous ID that tells visits apart. Until you accept cookies it is computed without storing anything on your device and changes every day; it is not linked to your name or personal identity.</li>
@@ -30,7 +37,7 @@ export default function PrivacyPolicy() {
       </p>
       <p>We do <strong>not</strong> collect your name, email address, phone number, payment details, or precise location.</p>
 
-      <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>2. How We Use Your Data</h2>
+      <h2>2. How We Use Your Data</h2>
       <p>Collected data is used solely to:</p>
       <ul>
         <li>Help hotel owners understand which menu items are popular.</li>
@@ -38,7 +45,7 @@ export default function PrivacyPolicy() {
       </ul>
       <p>We do not sell your data to third parties or use it for advertising.</p>
 
-      <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>3. Cookie and Local Storage Use</h2>
+      <h2>3. Cookie and Local Storage Use</h2>
       <p>
         We use your browser's <code>localStorage</code> to store your cookie consent preference.
         Until you choose, analytics run in cookieless mode: nothing is stored on your device and
@@ -50,7 +57,7 @@ export default function PrivacyPolicy() {
         clearing your browser's site data for this domain.
       </p>
 
-      <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>4. Your Rights</h2>
+      <h2>4. Your Rights</h2>
       <p>Depending on your jurisdiction, you may have the right to:</p>
       <ul>
         <li>Request access to the data we hold about your session.</li>
@@ -59,31 +66,30 @@ export default function PrivacyPolicy() {
       </ul>
       <p>To exercise these rights, contact us at: <strong>tribimbaofficial@gmail.com</strong></p>
 
-      <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>5. Data Retention</h2>
+      <h2>5. Data Retention</h2>
       <p>
         Analytics events are retained for up to [X] months, after which they are deleted or anonymised.
         Visitor identifiers are random or anonymous and are not linked to personal data.
       </p>
 
-      <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>6. Changes to This Policy</h2>
+      <h2>6. Changes to This Policy</h2>
       <p>
         We may update this Privacy Policy from time to time. Changes will be posted on this page
         with an updated "Last updated" date.
       </p>
 
-      <h2 style={{ fontSize: '20px', fontWeight: 700, marginTop: '32px' }}>7. Contact</h2>
+      <h2>7. Contact</h2>
       <p>
         If you have questions about this Privacy Policy, contact us at:<br />
         <strong>Tribimba</strong><br />
         <strong>Belgaum, Karnataka, India</strong><br />
         <strong>tribimbaofficial@gmail.com</strong>
       </p>
-
-      <hr style={{ margin: '32px 0', borderColor: '#e2e8f0' }} />
-      <p style={{ fontSize: '13px', color: '#94a3b8' }}>
-        ⚠️ This is a placeholder document. It must be reviewed and completed by a qualified legal
+      <p className="blank">
+        This is a placeholder document. It must be reviewed and completed by a qualified legal
         professional before onboarding paying customers or collecting data in any jurisdiction.
       </p>
+      </main>
     </div>
   );
 }

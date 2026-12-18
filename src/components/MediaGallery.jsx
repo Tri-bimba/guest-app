@@ -206,8 +206,8 @@ function DishVideo({ src, active, warm = false, fit = 'cover', onRatio }) {
         style={{ width: '100%', height: '100%', objectFit: fit, display: 'block', pointerEvents: 'none', background: '#000' }}
       />
       {active && needsTap && (
-        <span style={{ position: 'absolute', bottom: '10px', left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '999px', pointerEvents: 'none' }}>
-          🔊 Tap anywhere for sound
+        <span style={{ position: 'absolute', bottom: '10px', left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: '13px', fontWeight: 600, padding: '5px 12px', whiteSpace: 'nowrap', borderRadius: '999px', pointerEvents: 'none' }}>
+          Tap anywhere for sound
         </span>
       )}
     </>
@@ -242,7 +242,7 @@ export default function MediaGallery({ media = [], alt = '', overlay = null, pla
 
   if (!media.length) {
     return (
-      <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', overflow: 'hidden' }}>
+      <div className="ggal" style={{ aspectRatio: '1 / 0.84' }}>
         {placeholder}
         {overlay}
       </div>
@@ -253,16 +253,8 @@ export default function MediaGallery({ media = [], alt = '', overlay = null, pla
     <div>
       {/* Viewport: full screen width; height from the media's own ratio */}
       <div
-        style={{
-          position: 'relative',
-          width: '100%',
-          aspectRatio: `${boxRatio}`,
-          maxHeight: '78vh',
-          overflow: 'hidden',
-          background: '#F5EFE6',
-          touchAction: 'pan-y',
-          transition: 'aspect-ratio 0.2s ease'
-        }}
+        className="ggal"
+        style={{ aspectRatio: `${boxRatio}`, transition: 'aspect-ratio 0.2s ease' }}
         {...viewportHandlers}
       >
         <div style={carousel.trackStyle} onTransitionEnd={carousel.onTransitionEnd}>
@@ -313,23 +305,14 @@ export default function MediaGallery({ media = [], alt = '', overlay = null, pla
 
       {/* Position dots */}
       {media.length > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginTop: '10px' }}>
+        <div className="gdots">
           {media.map((m, i) => (
             <button
               key={`${m.url}-${i}`}
               type="button"
               aria-label={`Show ${m.type} ${i + 1}`}
+              aria-pressed={carousel.index === i}
               onClick={() => { markInteracted(); carousel.goTo(i); }}
-              style={{
-                width: carousel.index === i ? '18px' : '7px',
-                height: '7px',
-                borderRadius: '999px',
-                border: 'none',
-                padding: 0,
-                background: carousel.index === i ? 'var(--gold-dark, #9F7534)' : 'rgba(30,20,14,0.2)',
-                transition: 'all 0.2s ease',
-                cursor: 'pointer'
-              }}
             />
           ))}
         </div>

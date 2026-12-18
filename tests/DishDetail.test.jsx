@@ -126,7 +126,7 @@ describe('Guest DishDetail Suite (TC-GST-051 to TC-GST-075)', () => {
   test('TC-GST-064: Shows View in 3D AR button when model exists', async () => {
     render(<BrowserRouter><DishDetail /></BrowserRouter>);
     await waitFor(() => {
-      expect(screen.getByText(/View in 3D AR/i)).toBeInTheDocument();
+      expect(screen.getByText(/See it on your table/i)).toBeInTheDocument();
     });
   });
 
@@ -138,12 +138,12 @@ describe('Guest DishDetail Suite (TC-GST-051 to TC-GST-075)', () => {
     });
     render(<BrowserRouter><DishDetail /></BrowserRouter>);
     await waitFor(() => expect(screen.getByText('Signature Woodfired Pizza')).toBeInTheDocument());
-    expect(screen.queryByText(/View in 3D AR/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/See it on your table/i)).not.toBeInTheDocument();
   });
 
   test('TC-GST-066: View in 3D AR button links to /ar route', async () => {
     render(<BrowserRouter><DishDetail /></BrowserRouter>);
-    await waitFor(() => expect(screen.getByText(/View in 3D AR/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/See it on your table/i)).toBeInTheDocument());
   });
 
   test('TC-GST-067: Triggers share dish action', async () => {
