@@ -453,7 +453,7 @@ export default function Menu() {
             ))}
           </main>
 
-          <footer className="gf"><Link to="/privacy-policy">Privacy Policy</Link></footer>
+          <footer className="gf"><Link to="/privacy-policy">Privacy Policy</Link> · <a href="https://tribimba.in/" target="_blank" rel="noopener">Menu by Tribimba</a></footer>
         </div>
       </div>
 

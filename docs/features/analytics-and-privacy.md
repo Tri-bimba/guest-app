@@ -41,4 +41,4 @@
 ## Business rules and maintenance notes
 
 - Event names and property names are read by the admin app's API (`api/_lib/spreelytics.js`); change both together.
-- The privacy policy contains placeholders such as `[DATE]`, `[YOUR COMPANY NAME]` and retention/support values. Complete it and have it reviewed before treating it as final legal text.
+- The privacy policy lists every item above and what it is used for. If you add an event, a stored key or a provider, add it to the policy too. Have the policy reviewed by a lawyer before treating it as final legal text.
